@@ -1,5 +1,4 @@
 package mypack;
+public enum TypePioche {
 
-public enum Couleur {
-	TREFLE, CARREAU, COEUR,PIQUE
 }
