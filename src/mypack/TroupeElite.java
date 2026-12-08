@@ -4,8 +4,8 @@ public class TroupeElite extends CarteClan {
     private TypeTroupe type;
     private Boolean resolue;
 
-    public TroupeElite (int id, Couleur couleur, int valeur, TypeTroupe type) {
-        super(id,couleur,valeur);
+    public TroupeElite (int id, Vue interfaceVue, Couleur couleur, int valeur, TypeTroupe type) {
+        super(id, interfaceVue, couleur, valeur);
         this.type = type;
         this.resolue = false;
     }

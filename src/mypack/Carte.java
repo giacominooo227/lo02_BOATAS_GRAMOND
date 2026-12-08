@@ -1,9 +1,11 @@
 package mypack;
 public abstract class Carte {
 	protected int id;
+	protected Vue interfaceVue;
 
-	protected Carte(int id) {
+	protected Carte(int id, Vue interfaceVue) {
 		this.id = id;
+		this.interfaceVue = interfaceVue;
 	}
 
 	//L'id ne doit pas changer => pas de setter

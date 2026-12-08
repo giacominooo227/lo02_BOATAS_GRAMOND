@@ -4,8 +4,8 @@ public class CarteClan extends Carte{
     protected Couleur couleur;
     protected int valeur;
 
-    public CarteClan(int id, Couleur couleur, int valeur) {
-        super(id);
+    public CarteClan(int id, Vue interfaceVue, Couleur couleur, int valeur) {
+        super(id, interfaceVue);
         this.couleur = couleur;
         this.valeur = valeur;
     }
