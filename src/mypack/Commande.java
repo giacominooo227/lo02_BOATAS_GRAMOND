@@ -1,5 +1,6 @@
 package mypack;
 
-public class Commande {
-
+public interface Commande {
+    public Boolean estValide();
+    public void executer();
 }

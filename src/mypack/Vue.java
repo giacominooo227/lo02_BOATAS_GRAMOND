@@ -4,8 +4,8 @@ public interface Vue {
     public Boolean demanderQuitter();
     public void preparerPartie();
     public void preparerTour(Joueur joueur);
-    public Commande demanderCommande(Joueur joueur, Partie partie);
-    public TypePioche demanderPioche(Joueur joueur, Partie partie);
+    public Commande demanderCommande(Joueur joueur);
+    public TypePioche demanderPioche();
     public Couleur demanderCouleur(TroupeElite troupeElite);
     public int demanderValeur(TroupeElite troupeElite);
     public void releverRevendication(Borne borne);

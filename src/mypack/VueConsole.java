@@ -71,13 +71,18 @@ public class VueConsole implements Vue {
     }
 
     @Override
-    public Commande demanderCommande(Joueur joueur, Partie partie) {
-        return null;
+    public Commande demanderCommande(Joueur joueur) {
+        return new CommandeJouerCarte(joueur, askForIntObligatoire("Entrez le numéro de la carte dans le deck à jouer : ", 1, 6), null); //TODO: différencier les cas d'usage et instancier en fonction
     }
 
     @Override
-    public TypePioche demanderPioche(Joueur joueur, Partie partie) {
-        return null;
+    public TypePioche demanderPioche() {
+        int choice = askForIntObligatoire("Choisissez le type de pioche : 1 pour pioche clan, 2 pour pioche tactique : ", 1, 2);
+        if (choice == 1) {
+            return TypePioche.CLAN;
+        } else {
+            return TypePioche.TACTIQUE;
+        }
     }
 
     @Override
