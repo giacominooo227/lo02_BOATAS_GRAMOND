@@ -1,6 +1,6 @@
 package mypack;
 
 public enum Couleur {
-	ROUGE,ORANGEN,JAUNE,VERT,BLEU,VIOLET,NEUTRE;
+	ROUGE,ORANGE,JAUNE,VERT,BLEU,VIOLET,NEUTRE;
 }
 

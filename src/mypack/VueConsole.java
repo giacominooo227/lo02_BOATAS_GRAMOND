@@ -1,30 +1,47 @@
 package mypack;
 
 import java.util.Scanner;
-import java.util.concurrent.CancellationException;
 
 public class VueConsole implements Vue {
     private static VueConsole instance;
 
-    public static final String MOT_ANNULATION = "abort";
-
-    private Partie partie;// Reference to the Partie instance
+    private Partie partie;
     private final Scanner scanner = new Scanner(System.in);
 
-    private VueConsole() {// Private constructor to prevent instantiation from outside
-        this.partie = null; // Initialize partie to null, will be set later
+    private VueConsole() {
+        this.partie = null;
     }
 
-    public static VueConsole getInstance() {// Singleton pattern to ensure only one instance of VueConsole exists
+    public static VueConsole getInstance() {
         if (instance == null) {
             instance = new VueConsole();
         }
         return instance;
     }
 
+    /**
+     * Demande confirmation de la volonté de quitter.
+     * Si le joueur confirme, propose une sauvegarde avant de quitter.
+     * @return true si le joueur quitte, false sinon.
+     */
     @Override
     public Boolean demanderQuitter() {
-        return null;
+        if (!askForBoolean("Voulez-vous vraiment quitter la partie ? (o/n) : ")) {
+            return false;
+        }
+
+        if (askForBoolean("Voulez-vous sauvegarder la partie avant de quitter ? (o/n) : ")) {
+            String nomFichier;
+            do {
+                nomFichier = askForString("Entrez le nom du fichier de sauvegarde : ");
+                if (nomFichier.isEmpty()) {
+                    say("Le nom du fichier ne peut pas être vide.");
+                }
+            } while (nomFichier.isEmpty());
+
+            saveGame(nomFichier);
+        }
+        return true;
     }
 
     @Override
@@ -33,66 +50,133 @@ public class VueConsole implements Vue {
 
     @Override
     public void preparerPartie() {
-        try {
-            say("Bienvenue dans le jeu ! Préparez-vous à commencer la partie ! Si vous changez d'avis, tapez à tout moment '" + MOT_ANNULATION + "' pour quitter.");
+        say("Bienvenue dans le jeu ! Préparez-vous à commencer la partie !");
 
-            int choix = askForIntObligatoire("Souhaitez-vous charger une partie existante ou commencer une nouvelle partie ? (1 pour charger, 2 pour nouvelle partie) : ", 1, 2);
+        int choix;
+        while (true) {
+            choix = askForInt("Souhaitez-vous charger une partie existante ou commencer une nouvelle partie ? (1 pour charger, 2 pour nouvelle partie) : ");
+            if (choix == 1 || choix == 2) {
+                break;
+            }
+            say("Veuillez répondre 1 (charger) ou 2 (nouvelle partie).");
+        }
 
-            if (choix == 1) {
-                String nomFichier;
-                do {
-                    nomFichier = askForString("Entrez le nom du fichier de sauvegarde : ");
-                    if (nomFichier.isEmpty()) {
-                       say("Le nom du fichier ne peut pas être vide.");
-                  }
-               } while (nomFichier.isEmpty());
-
-               this.partie = loadGame(nomFichier);
-
-                if (this.partie == null) {
-                    say("Impossible de charger la partie '" + nomFichier + "'.");
-                    return;
+        if (choix == 1) {
+            String nomFichier;
+            while (true) {
+                nomFichier = askForString("Entrez le nom du fichier de sauvegarde : ");
+                if (!nomFichier.isEmpty()) {
+                    break;
                 }
-                say("Partie chargée ! Bonne chance !");
-                return;
+                say("Le nom du fichier ne peut pas être vide.");
             }
 
-            int nbJoueurs = askForIntObligatoire("Entrez le nombre de joueurs (1 ou 2) : ", 1, 2);
-            int mode = askForIntObligatoire("Mode de jeu : 1 pour mode normal, 2 pour mode avec cartes spéciales : ", 1, 2);
-
-            // Logique d'initialisation selon nbJoueurs et mode
-            // TODO : à compléter quand le constructeur de Partie sera défini, par exemple :
-            // this.partie = new Partie(nbJoueurs, mode == 2);
-
-            say("La partie est prête à commencer ! Bonne chance !");
-        } catch (CancellationException e) {
-            say("Création de la partie annulée, retour au menu.");
+            this.partie = loadGame(nomFichier);
+            if (this.partie == null) {
+                say("Impossible de charger la partie '" + nomFichier + "'.");
+                return;
+            }
+            say("Partie chargée ! Bonne chance !");
+            return;
         }
+
+        int nbJoueurs;
+        while (true) {
+            nbJoueurs = askForInt("Entrez le nombre de joueurs (1 ou 2) : ");
+            if (nbJoueurs == 1 || nbJoueurs == 2) {
+                break;
+            }
+            say("Le nombre de joueurs doit être 1 ou 2.");
+        }
+
+        int mode;
+        while (true) {
+            mode = askForInt("Mode de jeu : 1 pour mode normal, 2 pour mode avec cartes spéciales : ");
+            if (mode == 1 || mode == 2) {
+                break;
+            }
+            say("Le mode doit être 1 (normal) ou 2 (cartes spéciales).");
+        }
+
+        // TODO : à compléter quand le constructeur de Partie sera défini, par exemple :
+        // this.partie = new Partie(nbJoueurs, mode == 2);
+
+        say("La partie est prête à commencer ! Bonne chance !");
     }
 
     @Override
     public Commande demanderCommande(Joueur joueur) {
-        return new CommandeJouerCarte(joueur, askForIntObligatoire("Entrez le numéro de la carte dans le deck à jouer : ", 1, 6), null); //TODO: différencier les cas d'usage et instancier en fonction
+        int numero;
+        while (true) {
+            numero = askForInt("Entrez le numéro de la carte dans le deck à jouer (1 à 6) : ");
+            if (numero < 1 || numero > 6) {
+                say("Le numéro doit être compris entre 1 et 6.");
+                continue;
+            }
+            if (askForBoolean("Vous avez choisi la carte n°" + numero + ". Confirmez-vous ? (o/n) : ")) {
+                break;
+            }
+        }
+        return new CommandeJouerCarte(joueur, numero, null); //TODO: différencier les cas d'usage et instancier en fonction
     }
 
     @Override
     public TypePioche demanderPioche() {
-        int choice = askForIntObligatoire("Choisissez le type de pioche : 1 pour pioche clan, 2 pour pioche tactique : ", 1, 2);
-        if (choice == 1) {
-            return TypePioche.CLAN;
-        } else {
-            return TypePioche.TACTIQUE;
+        while (true) {
+            int choix = askForInt("Choisissez le type de pioche : 1 pour pioche clan, 2 pour pioche tactique : ");
+            if (choix != 1 && choix != 2) {
+                say("Veuillez répondre 1 ou 2.");
+                continue;
+            }
+            TypePioche type = (choix == 1) ? TypePioche.CLAN : TypePioche.TACTIQUE;
+            String libelle = (choix == 1) ? "pioche clan" : "pioche tactique";
+            if (askForBoolean("Vous avez choisi la " + libelle + ". Confirmez-vous ? (o/n) : ")) {
+                return type;
+            }
         }
     }
 
     @Override
     public Couleur demanderCouleur(TroupeElite troupeElite) {
-        return null;
+        while (true) {
+            String choix = askForString("Choisissez une couleur pour la troupe élite (rouge, orange, jaune, vert, bleu, violet) : ").toLowerCase();
+            Couleur couleur = couleurDepuisNom(choix);
+            if (couleur == null) {
+                say("Couleur non reconnue.");
+                continue;
+            }
+            if (askForBoolean("Vous avez choisi la couleur " + choix + ". Confirmez-vous ? (o/n) : ")) {
+                return couleur;
+            }
+        }
+    }
+
+    private Couleur couleurDepuisNom(String nom) {
+        switch (nom) {
+            case "rouge":  return Couleur.ROUGE;
+            case "orange": return Couleur.ORANGE;
+            case "jaune":  return Couleur.JAUNE;
+            case "vert":   return Couleur.VERT;
+            case "bleu":   return Couleur.BLEU;
+            case "violet": return Couleur.VIOLET;
+            default:       return null;
+        }
     }
 
     @Override
     public int demanderValeur(TroupeElite troupeElite) {
-        return 0;
+        int min = troupeElite.getType().getMinValue();
+        int max = troupeElite.getType().getMaxValue();
+        while (true) {
+            int valeur = askForInt("Choisissez une valeur pour la troupe élite (entre " + min + " et " + max + ") : ");
+            if (valeur < min || valeur > max) {
+                say("La valeur doit être comprise entre " + min + " et " + max + ".");
+                continue;
+            }
+            if (askForBoolean("Vous avez choisi la valeur " + valeur + ". Confirmez-vous ? (o/n) : ")) {
+                return valeur;
+            }
+        }
     }
 
     @Override
@@ -102,13 +186,10 @@ public class VueConsole implements Vue {
     @Override
     public String askForString(String question) {
         System.out.print(question + " ");
-        String saisie = scanner.nextLine().trim();
-        if (saisie.equalsIgnoreCase(MOT_ANNULATION)) {
-            throw new CancellationException("Saisie annulée (" + MOT_ANNULATION + ")");
-        }
-        return saisie;
+        return scanner.nextLine().trim();
     }
 
+    /** Redemande tant que la saisie n'est pas un entier. */
     @Override
     public int askForInt(String question) {
         while (true) {
@@ -116,11 +197,12 @@ public class VueConsole implements Vue {
             try {
                 return Integer.parseInt(saisie);
             } catch (NumberFormatException e) {
-                say("Veuillez saisir un nombre entier (ou '" + MOT_ANNULATION + "' pour annuler).");
+                say("Veuillez saisir un nombre entier.");
             }
         }
     }
 
+    /** Redemande tant que la saisie n'est pas o/oui/y/yes ou n/non/no. */
     @Override
     public Boolean askForBoolean(String question) {
         while (true) {
@@ -131,41 +213,13 @@ public class VueConsole implements Vue {
             if (saisie.equals("n") || saisie.equals("non") || saisie.equals("no")) {
                 return false;
             }
-            say("Répondez par o (oui) ou n (non) (ou '" + MOT_ANNULATION + "' pour annuler).");
+            say("Répondez par o (oui) ou n (non).");
         }
     }
 
     @Override
     public void say(String message) {
         System.out.println(message);
-    }
-
-    // Saisie obligatoire : redemande tant que la valeur n'est pas dans [min, max].
-    // Un abort déclenche une confirmation ; si elle est acceptée, l'annulation remonte.
-    private int askForIntObligatoire(String question, int min, int max) {
-        while (true) {
-            try {
-                int valeur = askForInt(question);
-                if (valeur >= min && valeur <= max) {
-                    return valeur;
-                }
-                say("La valeur doit être comprise entre " + min + " et " + max + ".");
-            } catch (CancellationException e) {
-                if (confirmerAbandon()) {
-                    throw e;
-                }
-                say("Une valeur correcte est nécessaire ici.");
-            }
-        }
-    }
-
-    private boolean confirmerAbandon() {
-        say("Cette saisie est obligatoire pour continuer.");
-        try {
-            return askForBoolean("Voulez-vous vraiment abandonner ? (o/n)");
-        } catch (CancellationException e) {
-            return true; // « abort » tapé à la confirmation vaut abandon
-        }
     }
 
     public void saveGame(String nomFichier) {

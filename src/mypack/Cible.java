@@ -1,5 +1,7 @@
 package mypack;
 
+import java.util.*;
+
 public class Cible {
     private int indexBorne;
     private int indexBorneDest;

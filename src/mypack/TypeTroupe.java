@@ -40,4 +40,11 @@ public enum TypeTroupe {
                 throw new IllegalStateException("Type de troupe inconnu : " + this);
         }
     }
+    public int getMinValue() {
+        return minValue;
+    }
+
+    public int getMaxValue() {
+        return maxValue;
+    }
 }

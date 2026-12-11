@@ -18,4 +18,8 @@ public class TroupeElite extends CarteClan {
     public void resoudre() {
 
     }
+
+    public TypeTroupe getType() {
+        return type;
+    }
 }
