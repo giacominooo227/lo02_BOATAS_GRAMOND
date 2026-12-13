@@ -99,7 +99,7 @@ public class VueConsole implements Vue {
         }
 
         if (choix == 1) {
-            String nomFichier;
+            /*String nomFichier;
             while (true) {
                 nomFichier = askForString("Entrez le nom du fichier de sauvegarde : ");
                 if (!nomFichier.isEmpty()) {
@@ -114,6 +114,8 @@ public class VueConsole implements Vue {
                 return;
             }
             say("Partie chargée ! Bonne chance !");
+            return;*/
+            this.say("WIP");
             return;
         }
 

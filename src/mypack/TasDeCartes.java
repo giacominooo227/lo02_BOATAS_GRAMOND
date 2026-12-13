@@ -29,4 +29,12 @@ public class TasDeCartes{
             cartes.add(0, carte);
         }
     }
+
+    public void distribuer(Joueur J1, Joueur J2, int deckSize) {
+        this.melanger();
+        for (int i=0;i<6;i++) {
+            J1.ajouterCarteHaut(this.piocher());
+            J2.ajouterCarteHaut(this.piocher());
+        }
+    }
 }
