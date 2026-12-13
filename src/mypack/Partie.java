@@ -14,7 +14,7 @@ public class Partie {
     private TasDeCartes defausse;
     private int numeroTour;
 
-    public Partie(Boolean avecTactiques, Boolean avecIa, int modeDeJeu) {
+    public Partie(Boolean avecTactiques, Boolean avecIa, int modeDeJeu) { //WIP
         this.avecTactiques = avecTactiques;
         this.modeDeJeu = modeDeJeu;
         this.joueur1 = joueur1;
