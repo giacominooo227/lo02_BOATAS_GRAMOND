@@ -19,6 +19,10 @@ public class VueConsole implements Vue {
         return instance;
     }
 
+    public static void main(String[] args) {
+        
+    }
+
     /**
      * Demande confirmation de la volonté de quitter.
      * Si le joueur confirme, propose une sauvegarde avant de quitter.
@@ -45,7 +49,40 @@ public class VueConsole implements Vue {
     }
 
     @Override
-    public void jouerRound() {
+    public void jouerRound(int joueur) {
+
+    }
+
+    private boolean piocherDans(TasDeCartes pioche, int joueur) {
+        Carte carte = pioche.piocher();
+        if (carte == null) {
+            return false;
+        }
+        this.say("Carte piochée: " + carte);
+        this.partie.getJoueurByInt(joueur).ajouterCarteHaut(carte);
+        return true;
+    }
+
+    public void fairePiocher(int joueur) {
+        if (partie.getModeDeJeu() == 1) { // Cas de partie standard
+            if (!piocherDans(partie.getPiocheClan(), joueur)) {
+                this.say("La pioche est vide, le tour continue");
+            }
+            return;
+        }
+
+        // Autres modes de jeu : le joueur choisit sa pioche
+        int piocheChoisie = this.demanderPioche();
+        TasDeCartes principale = (piocheChoisie == 1) ? partie.getPiocheClan() : partie.getPiocheTactique();
+        TasDeCartes secondaire = (piocheChoisie == 1) ? partie.getPiocheTactique() : partie.getPiocheClan();
+
+        if (piocherDans(principale, joueur)) {
+            return;
+        }
+        this.say("La pioche est vide, tentative de pioche dans l'autre pioche");
+        if (!piocherDans(secondaire, joueur)) {
+            this.say("L'autre pioche est vide, le tour continue");
+        }
     }
 
     @Override
@@ -121,17 +158,16 @@ public class VueConsole implements Vue {
     }
 
     @Override
-    public TypePioche demanderPioche() {
+    public int demanderPioche() {
         while (true) {
             int choix = askForInt("Choisissez le type de pioche : 1 pour pioche clan, 2 pour pioche tactique : ");
             if (choix != 1 && choix != 2) {
                 say("Veuillez répondre 1 ou 2.");
                 continue;
             }
-            TypePioche type = (choix == 1) ? TypePioche.CLAN : TypePioche.TACTIQUE;
             String libelle = (choix == 1) ? "pioche clan" : "pioche tactique";
             if (askForBoolean("Vous avez choisi la " + libelle + ". Confirmez-vous ? (o/n) : ")) {
-                return type;
+                return choix;
             }
         }
     }

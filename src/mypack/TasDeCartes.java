@@ -3,7 +3,7 @@ package mypack;
 import java.util.*;
 
 public class TasDeCartes{
-    private List<Carte> cartes;
+    protected List<Carte> cartes;
 
     public TasDeCartes() {
         this.cartes = new ArrayList<Carte>();
@@ -15,12 +15,18 @@ public class TasDeCartes{
 
     public Carte piocher() {
         if (cartes.isEmpty()) {
-            return null; // or throw an exception
+            return null;
         }
         return cartes.remove(cartes.size() - 1);
     }
 
-    public void ajouterCarte(Carte carte) {
+    public void ajouterCarteHaut(Carte carte) {
         cartes.add(carte);
+    }
+
+    public void ajouterCarteBas(Carte carte) {
+        if (carte != null) {
+            cartes.add(0, carte);
+        }
     }
 }

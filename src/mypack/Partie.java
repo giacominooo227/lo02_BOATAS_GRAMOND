@@ -53,6 +53,26 @@ public class Partie {
         return new EtatPartie(avecTactiques, modeDeJeu, joueur1, joueur2, listeBornes, piocheClan, piocheTactique, defausse, numeroTour);
     }
 
+    public int getModeDeJeu() {
+        return modeDeJeu;
+    }
+
+    public Joueur getJoueurByInt(int id) {
+        switch (id){
+            case 1: return joueur1;
+            case 2: return joueur2;
+            default: return null;
+        }
+    }
+
+    public TasDeCartes getPiocheClan() {
+        return piocheClan;
+    }
+
+    public TasDeCartes getPiocheTactique() {
+        return piocheTactique;
+    }
+
     private void distribuerCartes() {
         // Distribuer les cartes aux joueurs et aux bornes
     }

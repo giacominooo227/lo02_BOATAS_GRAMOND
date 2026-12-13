@@ -15,4 +15,5 @@ public abstract class Carte {
 	public abstract Boolean estTactique();
 	public abstract void jouerCarte();
 	public abstract Boolean estJouable();
+	public abstract String toString();
 }

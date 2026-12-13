@@ -3,9 +3,9 @@ package mypack;
 public interface Vue {
     public Boolean demanderQuitter();
     public void preparerPartie();
-    public void jouerRound();
+    public void jouerRound(int joueur);
     public Commande demanderCommande(Joueur joueur);
-    public TypePioche demanderPioche();
+    public int demanderPioche();
     public Couleur demanderCouleur(TroupeElite troupeElite);
     public int demanderValeur(TroupeElite troupeElite);
     public void releverRevendication(Borne borne);
