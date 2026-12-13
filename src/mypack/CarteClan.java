@@ -4,10 +4,14 @@ public class CarteClan extends Carte{
     protected Couleur couleur;
     protected int valeur;
 
-    public CarteClan(int id, Vue interfaceVue, Couleur couleur, int valeur) {
-        super(id, interfaceVue);
+    public CarteClan(int id, Couleur couleur, int valeur) {
+        super(id);
         this.couleur = couleur;
         this.valeur = valeur;
+    }
+
+    public String toString() {
+        return "CarteClan [id=" + id + ", couleur=" + couleur + ", valeur=" + valeur + "]";
     }
 
     //Aucune valeur ne doit être modifiée après la création de la carte, donc pas de setters pour couleur et valeurs

@@ -1,0 +1,34 @@
+package mypack;
+
+public class CarteCDB extends Carte {
+    private RegleSpeciale regleSpeciale;
+
+    public CarteCDB(int id, RegleSpeciale regleSpeciale) {
+        super(id);
+        this.regleSpeciale = regleSpeciale;
+    }
+
+    public String toString() {
+        return "CarteCDB [id=" + id + ", nom=" + regleSpeciale.toString() + ", effet=" + regleSpeciale.getRegleToString() + "]";
+    }
+
+    public RegleSpeciale getRegleSpeciale() {
+        return regleSpeciale;
+    }
+
+    public RegleSpeciale getEffet() {
+        return regleSpeciale;
+    }
+
+    public Boolean estJouable() {
+        return true;
+    }
+
+    public Boolean estTactique() {
+        return true;
+    }
+
+    public void jouerCarte() {
+        // Implémentation de l'effet de la carte tactique
+    }
+}

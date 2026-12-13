@@ -45,7 +45,7 @@ public class VueConsole implements Vue {
     }
 
     @Override
-    public void preparerTour(Joueur joueur) {
+    public void jouerRound() {
     }
 
     @Override

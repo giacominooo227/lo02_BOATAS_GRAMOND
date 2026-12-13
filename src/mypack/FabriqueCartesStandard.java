@@ -1,7 +1,7 @@
 package mypack;
 
 public class FabriqueCartesStandard implements FabriqueCartes {
-    
+
     public FabriqueCartesStandard() {
         // Constructor implementation
     }

@@ -1,6 +1,97 @@
 package mypack;
 
+import java.util.*;
+
 public class Borne{
-    public void main(){
+    private int idBorne;
+    private List<Carte> cartesJ1;
+    private List<Carte> cartesJ2;
+    private Carte regleSpeciale;
+    private Joueur proprietaire;
+    private int maxSideCapacity;
+
+    public Borne(int idBorne) {
+        this.idBorne = idBorne;
+        this.cartesJ1 = new ArrayList<>();
+        this.cartesJ2 = new ArrayList<>();
+        this.regleSpeciale = null;
+        this.proprietaire = null;
+        this.maxSideCapacity = 3;
+    }
+
+    public void addCarte(Carte carte, int joueur) {
+        if (joueur == 1) {
+            cartesJ1.add(carte);
+        } else if (joueur == 2) {
+            cartesJ2.add(carte);
+        }
+    }
+
+    public void removeCarte(Carte carte, int joueur) {
+        if (joueur == 1) {
+            cartesJ1.remove(carte);
+        } else if (joueur == 2) {
+            cartesJ2.remove(carte);
+        }
+    }
+
+    public List<Carte> getCartes(int joueur) {
+        if (joueur == 1) {
+            return cartesJ1;
+        } else if (joueur == 2) {
+            return cartesJ2;
+        }
+        return null;
+    }
+
+    public void setRegleSpeciale(Carte regleSpeciale) {
+        this.regleSpeciale = regleSpeciale;
+    }
+
+    public Carte getRegleSpeciale() {
+        return regleSpeciale;
+    }
+
+    public boolean isOwned() {
+        return proprietaire != null;
+    }
+
+    public Joueur getProprietaire() {
+        return proprietaire;
+    }
+
+    public void setProprietaire(Joueur proprietaire) {
+        this.proprietaire = proprietaire;
+    }
+
+    public int getIdBorne() {
+        return idBorne;
+    }
+
+    public int getMaxSideCapacity() {
+        return maxSideCapacity;
+    }
+
+    public void setMaxSideCapacity(int maxSideCapacity) {
+        this.maxSideCapacity = maxSideCapacity;
+    }
+
+    public boolean isFull(int joueur) {
+        if (joueur == 1) {
+            return cartesJ1.size() >= maxSideCapacity;
+        } else if (joueur == 2) {
+            return cartesJ2.size() >= maxSideCapacity;
+        }
+        return false;
+    }
+
+    public int revendiquer() {
+        if (regleSpeciale != null) {
+            
+        }
+        else {
+            //algo de revendication standard
+        }
+        return 0;
     }
 }

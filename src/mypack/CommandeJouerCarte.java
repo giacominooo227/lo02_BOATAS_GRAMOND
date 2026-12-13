@@ -2,12 +2,12 @@ package mypack;
 
 public class CommandeJouerCarte implements Commande {
 	private Joueur joueur;
-    private int indexCarte;
+    private Carte carteAJouer;
     private Cible cible;
 
-    public CommandeJouerCarte(Joueur joueur, int indexCarte, Cible cible) {
+    public CommandeJouerCarte(Joueur joueur, Carte carteAJouer, Cible cible) {
         this.joueur = joueur;
-        this.indexCarte = indexCarte;
+        this.carteAJouer = carteAJouer;
         this.cible = cible;
     }
 
@@ -15,8 +15,8 @@ public class CommandeJouerCarte implements Commande {
         return joueur;
     }
 
-    public int getIndexCarte() {
-        return indexCarte;
+    public Carte getCarteAJouer() {
+        return carteAJouer;
     }
 
     public Cible getCible() {

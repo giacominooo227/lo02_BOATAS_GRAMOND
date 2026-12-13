@@ -26,7 +26,40 @@ public class Partie {
         this.defausse = new TasDeCartes();
         this.numeroTour = 0;
     }
+
+    public Partie(EtatPartie etat, Vue vue, FabriqueCartes fabrique) {//TODO: définir etat partie
+        this.avecTactiques = etat.getAvecTactiques();
+        this.modeDeJeu = etat.getModeDeJeu();
+        this.joueur1 = etat.getJoueur1();
+        this.joueur2 = etat.getJoueur2();
+        this.fabrique = fabrique;
+        this.listeBornes = etat.getListeBornes();
+        this.piocheClan = etat.getPiocheClan();
+        this.piocheTactique = etat.getPiocheTactique();
+        this.defausse = etat.getDefausse();
+        this.numeroTour = etat.getNumeroTour();
+    }
     //private GestionnaireSauvegarde gestionnaireSauvegarde;
+
+    public boolean executerCommande(Commande cmd) {
+
+    }
+
+    public void verifierFinPartie() {
+
+    }
+
+    public EtatPartie getEtatPartie() {
+        return new EtatPartie(avecTactiques, modeDeJeu, joueur1, joueur2, listeBornes, piocheClan, piocheTactique, defausse, numeroTour);
+    }
+
+    private void distribuerCartes() {
+        // Distribuer les cartes aux joueurs et aux bornes
+    }
+
+    public int revendiquerBorne(int indexBorne) {
+        // Logique pour revendiquer une borne
+    }
 
 }	
  

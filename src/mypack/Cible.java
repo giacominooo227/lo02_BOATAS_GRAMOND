@@ -1,40 +1,38 @@
 package mypack;
 
-import java.util.*;
-
 public class Cible {
-    private int indexBorne;
-    private int indexBorneDest;
-    private int carteVisee;
+    private Borne borneActuelle;
+    private Borne borneDest;
+    private Carte carteVisee;
 
-    public Cible(int indexBorne, int indexBorneDest, int carteVisee) {
-        this.indexBorne = indexBorne;
-        this.indexBorneDest = indexBorneDest;
+    public Cible(Borne borneActuelle, Borne borneDest, Carte carteVisee) {
+        this.borneActuelle = borneActuelle;
+        this.borneDest = borneDest;
         this.carteVisee = carteVisee;
     }
 
     // Getters and setters
-    public int getIndexBorne() {
-        return indexBorne;
+    public Borne getBorneActuelle() {
+        return borneActuelle;
     }
 
-    public void setIndexBorne(int indexBorne) {
-        this.indexBorne = indexBorne;
+    public void setBorneActuelle(Borne borneActuelle) {
+        this.borneActuelle = borneActuelle;
     }
 
-    public int getIndexBorneDest() {
-        return indexBorneDest;
+    public Borne getBorneDest() {
+        return borneDest;
     }
 
-    public void setIndexBorneDest(int indexBorneDest) {
-        this.indexBorneDest = indexBorneDest;
+    public void setBorneDest(Borne borneDest) {
+        this.borneDest = borneDest;
     }
 
-    public int getCarteVisee() {
+    public Carte getCarteVisee() {
         return carteVisee;
     }
 
-    public void setCarteVisee(int carteVisee) {
+    public void setCarteVisee(Carte carteVisee) {
         this.carteVisee = carteVisee;
     }
 }
