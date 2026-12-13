@@ -15,7 +15,7 @@ public class CommandeJouerCarte implements Commande {
         return joueur;
     }
 
-    public Carte getCarteAJouer() {
+    public Carte getCarte() {
         return carteAJouer;
     }
 
@@ -23,9 +23,21 @@ public class CommandeJouerCarte implements Commande {
         return cible;
     }
 
-    public Boolean estValide() {
-        // Implémentez la logique pour vérifier si la commande est valide
-        return true; // Placeholder
+    public Boolean estValide(Partie partie) {
+        boolean result = false;
+        switch (partie.getModeDeJeu()) {
+            case 1:
+                if (!cible.getBorneDest().isFull(joueur.getNumero())) {
+                    result = true;
+                }
+            case 2:
+                if (Math.abs(partie.getJoueurByInt(1).getNbTactiquesJouees() - partie.getJoueurByInt(2).getNbTactiquesJouees()) <= 1 && this.carteAJouer.estJouable(this.joueur)) {
+                    result = true;
+            }
+            break;
+            
+        }
+        return result;
     }
 
     public void executer() {

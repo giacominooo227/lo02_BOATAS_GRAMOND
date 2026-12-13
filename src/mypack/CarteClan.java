@@ -24,19 +24,30 @@ public class CarteClan extends Carte{
     }
 
     public void jouerCarte() {
-        if (this.estJouable()) {
-            // Implémentation de la logique pour jouer la carte
-        } else {
-            // Gérer le cas où la carte n'est pas jouable
-        }
+        
     }
 
     public Boolean estTactique() {
         return false; // Les cartes de clan ne sont pas tactiques
     }
 
-    public Boolean estJouable() {
+    public Boolean estJouable(Joueur joueur) {
         // Implémentation de la logique pour déterminer si la carte est jouable
         return true; // Exemple : toutes les cartes de clan sont jouables
+    }
+
+    public Cible instructionsSupplementaires(Vue vue,Partie partie,Joueur joueur) {
+        int cible = 0;
+        while (true) { 
+            cible = vue.askForInt("Entrez le numéro de la borne où jouer la carte (1 à 9) : ");
+            if (cible < 1 || cible > 9) {
+                vue.say("Le numéro doit être compris entre 1 et 9.");
+                continue;
+            }
+            if (vue.askForBoolean("Vous avez choisi la borne n°" + cible + ". Confirmez-vous ? (o/n) : ")) {
+                break;
+            }
+        }
+        return new Cible(null,partie.getBorneByID(cible),null);
     }
 }

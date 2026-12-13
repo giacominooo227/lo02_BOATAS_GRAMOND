@@ -27,4 +27,13 @@ public enum RegleSpeciale {
                 return "";
         }
     }
+
+    public boolean estJouable(Joueur joueur) {
+        boolean result = false;
+        switch (this) {
+            default: result = true;
+            break;
+        }
+        return result;
+    }
 }

@@ -22,4 +22,8 @@ public class TroupeElite extends CarteClan {
     public TypeTroupe getType() {
         return type;
     }
+
+    public Boolean estJouable(Joueur joueur) {
+        return this.type.estJouable(joueur);
+    }
 }

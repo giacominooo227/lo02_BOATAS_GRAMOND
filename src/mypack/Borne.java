@@ -56,6 +56,14 @@ public class Borne{
         return proprietaire != null;
     }
 
+    public boolean isEmpty(Joueur joueur) {
+        if (joueur.getNumero() == 1) {
+            return cartesJ1.size() == 0;
+        } else {
+            return cartesJ2.size() == 0;
+        }
+    }
+
     public Joueur getProprietaire() {
         return proprietaire;
     }
@@ -85,6 +93,15 @@ public class Borne{
         return false;
     }
 
+    public int getSideSize(Joueur joueur) {
+        int size = 0;
+        switch (joueur.getNumero()) {
+            case 1: size = cartesJ1.size();
+            case 2: size = cartesJ2.size();
+        }
+        return size;
+    }
+
     public int revendiquer() {
         if (regleSpeciale != null) {
             
@@ -93,5 +110,13 @@ public class Borne{
             //algo de revendication standard
         }
         return 0;
+    }
+
+    public Carte getCardBySideAndID(Joueur joueur,int id) {
+        switch (joueur.getNumero()) {
+            case 1: return cartesJ1.get(id - 1);
+            case 2: return cartesJ2.get(id - 1);
+            default: return null;
+        }
     }
 }

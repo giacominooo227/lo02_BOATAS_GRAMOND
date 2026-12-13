@@ -47,4 +47,14 @@ public enum TypeTroupe {
     public int getMaxValue() {
         return maxValue;
     }
+
+    public boolean estJouable(Joueur joueur) {
+        boolean result = false;
+        switch (this) {
+            case JOKER: if (!joueur.playedJoker()) {result = true;}
+            default: result = true;
+            break;
+        }
+        return result;
+    }
 }

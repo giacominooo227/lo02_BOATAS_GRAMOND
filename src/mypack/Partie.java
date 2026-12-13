@@ -26,7 +26,7 @@ public class Partie {
             this.joueur1 = new Joueur(1, false);
             this.joueur2 = new Joueur(2, false);
         }
-        
+
         this.listeBornes = new ArrayList<Borne>();
         this.piocheClan = new TasDeCartes();
         this.piocheTactique = new TasDeCartes();
@@ -37,22 +37,26 @@ public class Partie {
             case 1:
                 this.fabrique = new FabriqueCartesStandard();
                 this.maxDeckSize = 6;
-                for (int i=1;i<=54;i++) { //54 cartes clan
+                for (int i = 1; i <= 54; i++) {
                     this.piocheClan.ajouterCarteHaut(this.fabrique.creerCarte(i));
                 }
                 this.piocheClan.distribuer(joueur1, joueur2, maxDeckSize);
-            
-            case 2: this.fabrique = new FabriqueCartesTactique();
+                break;
+
+            case 2:
+                this.fabrique = new FabriqueCartesTactique();
                 this.maxDeckSize = 7;
-                for (int i=1;i<=54;i++) {
+                for (int i = 1; i <= 54; i++) {
                     this.piocheClan.ajouterCarteHaut(this.fabrique.creerCarte(i));
                 }
-                for (int i=55;i<=64;i++) {
+                for (int i = 55; i <= 64; i++) {
                     this.piocheTactique.ajouterCarteHaut(this.fabrique.creerCarte(i));
                 }
                 this.piocheClan.distribuer(joueur1, joueur2, maxDeckSize);
+                break;
 
-            default: ;
+            default:
+                break;
         }
 
         for (int i=1;i<=9;i++) {
@@ -75,17 +79,23 @@ public class Partie {
     }*/
     //private GestionnaireSauvegarde gestionnaireSauvegarde;
 
-    public boolean executerCommande(Commande cmd) {
-
+    public boolean executerCommande(Commande cmd, Vue vue) {
+        if (!cmd.estValide(this)) {
+            return false;
+        }
+        else {
+            return true;
+        }
     }
 
     public void verifierFinPartie() {
 
     }
 
-    public EtatPartie getEtatPartie() {
+    //A coder quand le système de sauvegarde sera opérationnel
+    /*public EtatPartie getEtatPartie() {
         return new EtatPartie(avecTactiques, modeDeJeu, joueur1, joueur2, listeBornes, piocheClan, piocheTactique, defausse, numeroTour);
-    }
+    }*/
 
     public int getModeDeJeu() {
         return modeDeJeu;
@@ -107,12 +117,16 @@ public class Partie {
         return piocheTactique;
     }
 
-    private void distribuerCartes() {
-        // Distribuer les cartes aux joueurs et aux bornes
+    public TasDeCartes getDefausse() {
+        return defausse;
     }
 
     public int revendiquerBorne(int indexBorne) {
         // Logique pour revendiquer une borne
+    }
+
+    public Borne getBorneByID(int id) {
+        return this.listeBornes.get(id-1);
     }
 
 }	

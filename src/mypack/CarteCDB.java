@@ -20,8 +20,8 @@ public class CarteCDB extends Carte {
         return regleSpeciale;
     }
 
-    public Boolean estJouable() {
-        return true;
+    public Boolean estJouable(Joueur joueur) {
+        return this.regleSpeciale.estJouable(joueur);
     }
 
     public Boolean estTactique() {

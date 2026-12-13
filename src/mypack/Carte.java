@@ -14,6 +14,7 @@ public abstract class Carte {
 	//Méthodes abstraites redéfinies pas les classes filles
 	public abstract Boolean estTactique();
 	public abstract void jouerCarte();
-	public abstract Boolean estJouable();
-	public abstract String toString();
+	public abstract Boolean estJouable(Joueur joueur);
+	public abstract String toString(); 
+	public abstract Cible instructionsSupplementaires(Vue vue,Partie partie,Joueur joueur);
 }
