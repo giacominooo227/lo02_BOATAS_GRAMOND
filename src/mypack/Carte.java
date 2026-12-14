@@ -17,4 +17,5 @@ public abstract class Carte {
 	public abstract Boolean estJouable(Joueur joueur);
 	public abstract String toString(); 
 	public abstract Cible instructionsSupplementaires(Vue vue,Partie partie,Joueur joueur);
+	public abstract void executer(Commande cmd, Partie partie);
 }

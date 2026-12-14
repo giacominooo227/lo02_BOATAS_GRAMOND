@@ -40,7 +40,8 @@ public class CommandeJouerCarte implements Commande {
         return result;
     }
 
-    public void executer() {
+    public void executer(Partie partie) {
+        this.carteAJouer.executer(this,partie);
         // Implémentez la logique pour exécuter la commande
     }
 }

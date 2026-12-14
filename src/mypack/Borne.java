@@ -134,4 +134,18 @@ public class Borne{
         result += "\n";
         return result;
     }
+
+    public void addCarte(int joueur,Carte toAdd) {
+        switch (joueur) {
+            case 1: this.cartesJ1.add(toAdd);
+            case 2: this.cartesJ2.add(toAdd);
+        }
+    }
+
+    public void removeCarte(int joueur, int id) {
+        switch (joueur) {
+            case 1: this.cartesJ1.remove(id-1);
+            case 2: this.cartesJ2.remove(id-1);
+        }
+    }
 }

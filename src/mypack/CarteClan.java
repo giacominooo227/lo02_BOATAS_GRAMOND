@@ -50,4 +50,8 @@ public class CarteClan extends Carte{
         }
         return new Cible(null,partie.getBorneByID(cible),null);
     }
+
+    public void executer(Commande cmd,Partie partie) {
+        cmd.getCible().getBorneDest().addCarte(cmd.getJoueur().getNumero(),cmd.getCarte());
+    }
 }
