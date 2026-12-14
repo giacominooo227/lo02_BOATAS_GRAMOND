@@ -156,19 +156,9 @@ public class VueConsole implements Vue {
                 break;
             }
         }
-        while (true) {
-            int target = askForInt("Entrez le numéro de la borne où jouer la carte (1 à 9) : ");
-            if (target < 1 || target > 9) {
-                say("Le numéro doit être compris entre 1 et 9.");
-                continue;
-            }
-            if (askForBoolean("Vous avez choisi la borne n°" + target + ". Confirmez-vous ? (o/n) : ")) {
-                break;
-            }
-        }
         Carte carte = joueur.getCarte(numero);
         Cible cible = carte.instructionsSupplementaires(this,partie,joueur);
-        return new CommandeJouerCarte(joueur, carte, null); //TODO: différencier les cas d'usage et instancier en fonction
+        return new CommandeJouerCarte(joueur, carte, cible); //TODO: différencier les cas d'usage et instancier en fonction
     }
 
     @Override

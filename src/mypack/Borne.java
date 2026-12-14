@@ -98,6 +98,7 @@ public class Borne{
         switch (joueur.getNumero()) {
             case 1: size = cartesJ1.size();
             case 2: size = cartesJ2.size();
+            default: size = 0;
         }
         return size;
     }
@@ -114,9 +115,23 @@ public class Borne{
 
     public Carte getCardBySideAndID(Joueur joueur,int id) {
         switch (joueur.getNumero()) {
-            case 1: return cartesJ1.get(id - 1);
-            case 2: return cartesJ2.get(id - 1);
+            case 1: if (id > 0 && id <= this.getSideSize(joueur)) {return cartesJ1.get(id - 1);} else {return  null;}
+            case 2: if (id > 0 && id <= this.getSideSize(joueur)) {return cartesJ2.get(id - 1);} else {return  null;}
             default: return null;
         }
+    }
+
+    public String getBorneToString() {
+        String result = "Borne " + this.idBorne + " ; Revendiquée par " + this.proprietaire + "\n";
+        result += "Cartes du joueur 1: " + "\n";
+        for (int i=0; i<cartesJ1.size();i++) {
+            result += "(" + i + ") " + this.cartesJ1.get(i).toString() + "\n";
+        }
+        result += "Cartes du joueur 2: " + "\n";
+        for (int i=0; i<cartesJ2.size();i++) {
+            result += "(" + i + ") " + this.cartesJ2.get(i).toString() + "\n";
+        }
+        result += "\n";
+        return result;
     }
 }

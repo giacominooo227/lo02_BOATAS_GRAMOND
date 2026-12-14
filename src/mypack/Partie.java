@@ -6,6 +6,7 @@ public class Partie {
     private int modeDeJeu;
     private Joueur joueur1;
     private Joueur joueur2;
+    private Joueur joueurAFaireJouer;
     private FabriqueCartes fabrique;
     private List<Borne> listeBornes;
     private TasDeCartes piocheClan;
@@ -27,6 +28,7 @@ public class Partie {
             this.joueur2 = new Joueur(2, false);
         }
 
+        this.joueurAFaireJouer = joueur1;
         this.listeBornes = new ArrayList<Borne>();
         this.piocheClan = new TasDeCartes();
         this.piocheTactique = new TasDeCartes();
@@ -84,8 +86,21 @@ public class Partie {
             return false;
         }
         else {
+            cmd.executer();
+            switch (this.joueurAFaireJouer.getNumero()) {
+                case 1: this.joueurAFaireJouer = joueur2;
+                case 2: this.joueurAFaireJouer = joueur1;
+            }
             return true;
         }
+    }
+
+    public String getPlateauToString() {
+        String result = "Plateau\n\n";
+        for (int i=0; i < 9; i++) {
+            result += this.listeBornes.get(i).getBorneToString() + "\n\n";
+        }
+        return result;
     }
 
     public void verifierFinPartie() {
@@ -126,7 +141,8 @@ public class Partie {
     }
 
     public Borne getBorneByID(int id) {
-        return this.listeBornes.get(id-1);
+        if (id > 0 && id <= 9) {return this.listeBornes.get(id-1);}
+        else {return null;}
     }
 
 }	

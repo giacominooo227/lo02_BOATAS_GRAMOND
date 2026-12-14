@@ -31,4 +31,8 @@ public class CarteCDB extends Carte {
     public void jouerCarte() {
         // Implémentation de l'effet de la carte tactique
     }
+
+    public Cible instructionsSupplementaires(Vue vue,Partie partie,Joueur joueur) {
+        return this.regleSpeciale.instructionsSupplementaires(vue, partie, joueur);
+    }
 }
