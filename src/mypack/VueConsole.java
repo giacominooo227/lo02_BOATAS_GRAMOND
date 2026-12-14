@@ -359,7 +359,7 @@ public class VueConsole implements Vue {
     @Override
     public void preparerPartie() {
         abandon = false;
-        say("===== Bienvenue dans le jeu des bornes ! =====");
+        say("===== Bienvenue dans Schotten Totten ! =====");
 
         while (demanderChoix("1 pour charger une partie, 2 pour une nouvelle partie") == 1) {
             say("[!] Le chargement n'est pas encore disponible.");
