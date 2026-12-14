@@ -32,4 +32,14 @@ public class Joueur extends TasDeCartes{
     public boolean playedJoker() {
         return this.playedJoker;
     }
+
+    public String getDeckToString() {
+        String result = "";
+        result += "Deck du joueur " + this.numero + ": " + "\n";
+        for (int i=0; i<cartes.size();i++) {
+            result += "(" + i + ") " + this.cartes.get(i).toString() + "\n";
+        }
+        result += "\n";
+        return result;
+    }
 }
