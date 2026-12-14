@@ -56,6 +56,22 @@ public class Borne{
         return proprietaire != null;
     }
 
+    public boolean areYouThere(int joueur,Carte toLookFor) {
+        boolean result = false;
+        switch (joueur) {
+            case 1:
+                for (int i=0; i<cartesJ1.size();i++) {
+                    if (toLookFor == cartesJ1.get(i)) {result = true;}
+                }
+            case 2:
+                for (int i=0; i<cartesJ2.size();i++) {
+                    if (toLookFor == cartesJ2.get(i)) {result = true;}
+                }
+            default:
+        }
+        return result;
+    }
+
     public boolean isEmpty(Joueur joueur) {
         if (joueur.getNumero() == 1) {
             return cartesJ1.size() == 0;
@@ -146,6 +162,26 @@ public class Borne{
         switch (joueur) {
             case 1: this.cartesJ1.remove(id-1);
             case 2: this.cartesJ2.remove(id-1);
+        }
+    }
+
+    public Carte piocher(int joueur,Carte toPick) {
+        switch (joueur) {
+            case 1: for (int i=0;i<cartesJ1.size();i++) {
+                if (cartesJ1.get(i) == toPick) {
+                    Carte c = toPick;
+                    cartesJ1.remove(toPick);
+                    return c;
+                }
+            }
+            case 2: for (int i=0;i<cartesJ2.size();i++) {
+                if (cartesJ2.get(i) == toPick) {
+                    Carte c = toPick;
+                    cartesJ2.remove(toPick);
+                    return c;
+                }
+            }
+            default: return null;
         }
     }
 }

@@ -16,19 +16,20 @@ public class CarteTactique extends Carte {
         return effet;
     }
 
-    public Boolean estJouable(Joueur joueur) {
-        return this.effet.estJouable(joueur);
+    public Boolean estJouable(Commande cmd) {
+        return this.effet.estJouable(cmd);
     }
 
     public Boolean estTactique() {
         return true;
     }
 
-    public void jouerCarte() {
-        // Implémentation de l'effet de la carte tactique
-    }
-
     public Cible instructionsSupplementaires(Vue vue,Partie partie,Joueur joueur) {
         return this.effet.instructionsSupplementaires(vue,partie,joueur);
+    }
+
+    public void executer(Vue vue,Commande cmd,Partie partie) {
+        this.effet.executer(vue,cmd,partie);
+        cmd.getJoueur().removeFromDeck(cmd.getCarte());
     }
 }

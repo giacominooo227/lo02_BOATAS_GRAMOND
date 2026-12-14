@@ -13,9 +13,8 @@ public abstract class Carte {
 
 	//Méthodes abstraites redéfinies pas les classes filles
 	public abstract Boolean estTactique();
-	public abstract void jouerCarte();
-	public abstract Boolean estJouable(Joueur joueur);
+	public abstract Boolean estJouable(Commande cmd);
 	public abstract String toString(); 
 	public abstract Cible instructionsSupplementaires(Vue vue,Partie partie,Joueur joueur);
-	public abstract void executer(Commande cmd, Partie partie);
+	public abstract void executer(Vue vue,Commande cmd, Partie partie);
 }

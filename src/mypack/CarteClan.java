@@ -23,15 +23,11 @@ public class CarteClan extends Carte{
         return valeur;
     }
 
-    public void jouerCarte() {
-        
-    }
-
     public Boolean estTactique() {
         return false; // Les cartes de clan ne sont pas tactiques
     }
 
-    public Boolean estJouable(Joueur joueur) {
+    public Boolean estJouable(Commande cmd) {
         // Implémentation de la logique pour déterminer si la carte est jouable
         return true; // Exemple : toutes les cartes de clan sont jouables
     }
@@ -51,7 +47,8 @@ public class CarteClan extends Carte{
         return new Cible(null,partie.getBorneByID(cible),null);
     }
 
-    public void executer(Commande cmd,Partie partie) {
+    public void executer(Vue vue,Commande cmd,Partie partie) {
         cmd.getCible().getBorneDest().addCarte(cmd.getJoueur().getNumero(),cmd.getCarte());
+        cmd.getJoueur().removeFromDeck(cmd.getCarte());
     }
 }

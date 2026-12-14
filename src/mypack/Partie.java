@@ -86,7 +86,7 @@ public class Partie {
             return false;
         }
         else {
-            cmd.executer();
+            cmd.executer(vue,this);
             switch (this.joueurAFaireJouer.getNumero()) {
                 case 1: this.joueurAFaireJouer = joueur2;
                 case 2: this.joueurAFaireJouer = joueur1;

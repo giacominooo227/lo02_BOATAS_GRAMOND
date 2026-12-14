@@ -30,7 +30,7 @@ public enum RegleSpeciale {
         }
     }
 
-    public boolean estJouable(Joueur joueur) {
+    public boolean estJouable(Commande cmd) {
         boolean result = false;
         switch (this) {
             default: result = true;

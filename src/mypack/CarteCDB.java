@@ -20,8 +20,8 @@ public class CarteCDB extends Carte {
         return regleSpeciale;
     }
 
-    public Boolean estJouable(Joueur joueur) {
-        return this.regleSpeciale.estJouable(joueur);
+    public Boolean estJouable(Commande cmd) {
+        return this.regleSpeciale.estJouable(cmd);
     }
 
     public Boolean estTactique() {
@@ -34,5 +34,11 @@ public class CarteCDB extends Carte {
 
     public Cible instructionsSupplementaires(Vue vue,Partie partie,Joueur joueur) {
         return this.regleSpeciale.instructionsSupplementaires(vue, partie, joueur);
+    }
+
+    public void executer(Vue vue,Commande cmd,Partie partie) {
+        partie.getDefausse().ajouterCarteHaut(cmd.getCible().getBorneDest().getRegleSpeciale());
+        cmd.getCible().getBorneDest().setRegleSpeciale(cmd.getCarte());
+        cmd.getJoueur().removeFromDeck(cmd.getCarte());
     }
 }

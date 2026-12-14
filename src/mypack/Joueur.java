@@ -42,4 +42,8 @@ public class Joueur extends TasDeCartes{
         result += "\n";
         return result;
     }
+
+    public void removeFromDeck(Carte carte) {
+        this.cartes.remove(carte);
+    }
 }

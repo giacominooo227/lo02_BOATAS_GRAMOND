@@ -31,7 +31,7 @@ public class CommandeJouerCarte implements Commande {
                     result = true;
                 }
             case 2:
-                if (Math.abs(partie.getJoueurByInt(1).getNbTactiquesJouees() - partie.getJoueurByInt(2).getNbTactiquesJouees()) <= 1 && this.carteAJouer.estJouable(this.joueur)) {
+                if (Math.abs(partie.getJoueurByInt(1).getNbTactiquesJouees() - partie.getJoueurByInt(2).getNbTactiquesJouees()) <= 1 && this.carteAJouer.estJouable(this)) {
                     result = true;
             }
             break;
@@ -40,8 +40,8 @@ public class CommandeJouerCarte implements Commande {
         return result;
     }
 
-    public void executer(Partie partie) {
-        this.carteAJouer.executer(this,partie);
+    public void executer(Vue vue,Partie partie) {
+        this.carteAJouer.executer(vue,this,partie);
         // Implémentez la logique pour exécuter la commande
     }
 }

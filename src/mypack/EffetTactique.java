@@ -38,9 +38,18 @@ public enum EffetTactique {
         }
     }
 
-    public boolean estJouable(Joueur joueur) {
+    public boolean estJouable(Commande cmd) {
         boolean result = false;
         switch (this) {
+            case STRATEGE: if (!cmd.getCible().getBorneActuelle().isOwned() && cmd.getCible().getBorneActuelle().areYouThere(cmd.getJoueur().getNumero(),cmd.getCible().getCarteVisee()) && !cmd.getCible().getBorneDest().isFull(cmd.getJoueur().getNumero())) {result = true;}
+            case BANSHEE: if (!cmd.getCible().getBorneActuelle().isOwned() && cmd.getCible().getBorneActuelle().areYouThere(cmd.getJoueur().getNumero(),cmd.getCible().getCarteVisee())) {result = true;}
+            case TRAITRE:
+                int index = 0;
+                switch (cmd.getJoueur().getNumero()) {
+                    case 1: index = 2;
+                    case 2: index = 1;
+                }
+                if (!cmd.getCible().getBorneActuelle().isOwned() && cmd.getCible().getBorneActuelle().areYouThere(index,cmd.getCible().getCarteVisee()) && !cmd.getCible().getBorneDest().isFull(cmd.getJoueur().getNumero())) {result = true;}
             default: result = true;
             break;
         }
@@ -99,5 +108,77 @@ public enum EffetTactique {
             }
         }
     }
+
+    public void executer(Vue vue,Commande cmd, Partie partie) {
+        switch (this) {
+            case CHASSEUR_DE_PRIMES:
+                Carte c1 = null;
+                int choixPioche1 = saisirNumero(vue, "Choisissez la pioche où piocher la première carte (1 pour clan, 2 pour tactique) : ", "pioche", 1, 2, n -> true, "Mauvais input. Veuillez réessayer");
+                int choixPioche2 = saisirNumero(vue, "Choisissez la pioche où piocher la seconde carte (1 pour clan, 2 pour tactique) : ", "pioche", 1, 2, n -> true, "Mauvais input. Veuillez réessayer");
+                int choixPioche3 = saisirNumero(vue, "Choisissez la pioche où piocher la troisième carte (1 pour clan, 2 pour tactique) : ", "pioche", 1, 2, n -> true, "Mauvais input. Veuillez réessayer");
+                switch (choixPioche1) {
+                    case 1: c1 = partie.getPiocheClan().piocher();
+                    case 2: c1 = partie.getPiocheTactique().piocher();
+                    default:
+                }
+                vue.say(c1.toString() + "\n");
+                Carte c2 = null;
+                switch (choixPioche2) {
+                    case 1: c2 = partie.getPiocheClan().piocher();
+                    case 2: c2 = partie.getPiocheTactique().piocher();
+                }
+                vue.say(c1.toString() + "\n");
+                Carte c3 = null;
+                switch (choixPioche3) {
+                    case 1: c3 = partie.getPiocheClan().piocher();
+                    case 2: c3 = partie.getPiocheTactique().piocher();
+                }
+                vue.say(c3.toString() + "\n");
+                switch (saisirNumero(vue, "Choisissez la carte à garder (1 à 3) : ", "carte", 1, 3, n -> true,"Mauvais input. Veuillez réessayer")) {
+                    case 1:cmd.getJoueur().ajouterCarteHaut(c1);
+                    switch (choixPioche2) {
+                        case 1:partie.getPiocheClan().ajouterCarteBas(c2);
+                        case 2:partie.getPiocheTactique().ajouterCarteBas(c2);
+                    }
+                    switch (choixPioche3) {
+                        case 1:partie.getPiocheClan().ajouterCarteBas(c3);
+                        case 2:partie.getPiocheTactique().ajouterCarteBas(c3);
+                    }
+                    case 2:cmd.getJoueur().ajouterCarteHaut(c2);
+                    switch (choixPioche1) {
+                        case 1:partie.getPiocheClan().ajouterCarteBas(c1);
+                        case 2:partie.getPiocheTactique().ajouterCarteBas(c1);
+                    }
+                    switch (choixPioche3) {
+                        case 1:partie.getPiocheClan().ajouterCarteBas(c3);
+                        case 2:partie.getPiocheTactique().ajouterCarteBas(c3);
+                    }
+                    case 3:cmd.getJoueur().ajouterCarteHaut(c3);
+                    switch (choixPioche2) {
+                        case 1:partie.getPiocheClan().ajouterCarteBas(c2);
+                        case 2:partie.getPiocheTactique().ajouterCarteBas(c2);
+                    }
+                    switch (choixPioche1) {
+                        case 1:partie.getPiocheClan().ajouterCarteBas(c1);
+                        case 2:partie.getPiocheTactique().ajouterCarteBas(c1);
+                    }
+                }
+                partie.getDefausse().ajouterCarteHaut(cmd.getCarte());
+            case STRATEGE:
+                Carte c = cmd.getCible().getBorneActuelle().piocher(cmd.getJoueur().getNumero(), cmd.getCible().getCarteVisee());
+                cmd.getCible().getBorneDest().addCarte(cmd.getJoueur().getNumero(),c);
+                partie.getDefausse().ajouterCarteHaut(cmd.getCarte());
+            case BANSHEE:
+                Carte d = cmd.getCible().getBorneActuelle().piocher(cmd.getJoueur().getNumero(), cmd.getCible().getCarteVisee());
+                partie.getDefausse().ajouterCarteHaut(d);
+                partie.getDefausse().ajouterCarteHaut(cmd.getCarte());
+            case TRAITRE:
+                Carte e = cmd.getCible().getBorneActuelle().piocher(cmd.getJoueur().getNumero(), cmd.getCible().getCarteVisee());
+                cmd.getCible().getBorneDest().addCarte(cmd.getJoueur().getNumero(),e);
+                partie.getDefausse().ajouterCarteHaut(cmd.getCarte());
+        }
+    }
+    /*partie.getDefausse().ajouterCarteHaut(cmd.getCible().getBorneDest().getRegleSpeciale());
+        cmd.getCible().getBorneDest().setRegleSpeciale(cmd.getCarte());*/
 }
 

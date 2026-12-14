@@ -10,20 +10,28 @@ public class TroupeElite extends CarteClan {
         this.resolue = false;
     }
 
-    public Boolean estJouable() {
-        if (!resolue) {this.resoudre();}
-        return true;
-    }
-
-    public void resoudre() {
-
-    }
-
     public TypeTroupe getType() {
         return type;
     }
 
-    public Boolean estJouable(Joueur joueur) {
-        return this.type.estJouable(joueur);
+    public Boolean estJouable(Commande cmd) {
+        return this.type.estJouable(cmd);
+    }
+
+    public Cible instructionsSupplementaires(Vue vue,Partie partie,Joueur joueur) {
+        return this.type.instructionsSupplementaires(vue, partie, joueur,this);
+    }
+
+    public void setCouleur(Couleur toSet) {
+        this.couleur = toSet;
+    }
+
+    public void setValeur(int toSet) {
+        this.valeur = toSet;
+    }
+
+    public void executer(Commande cmd,Partie partie) {
+        cmd.getCible().getBorneDest().addCarte(cmd.getJoueur().getNumero(),cmd.getCarte());
+        cmd.getJoueur().removeFromDeck(cmd.getCarte());
     }
 }
