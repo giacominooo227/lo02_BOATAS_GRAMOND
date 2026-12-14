@@ -1,281 +1,495 @@
 package mypack;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+import java.util.Objects;
 
-public class Borne{
-    private int idBorne;
-    private List<Carte> cartesJ1;
-    private List<Carte> cartesJ2;
-    private Carte regleSpeciale;
-    private Joueur proprietaire;
+/**
+ * Une des neuf bornes. Elle porte les cartes des deux joueurs, une éventuelle
+ * règle spéciale et son propriétaire.
+ * <p>
+ * Convention : les numéros de joueur, de borne et de carte commencent à 1.
+ * La conversion vers les indices des listes (à partir de 0) se fait uniquement
+ * à l'intérieur des méthodes d'accès.
+ */
+public class Borne {
+
+    public static final int CAPACITE_BOUE = 4;
+    public static final int CAPACITE_STANDARD = 3;
+
+    private static long compteurAjouts = 0;
+
+    private final List<Carte> cartesJ1;
+    private final List<Carte> cartesJ2;
+    private long dernierAjoutJ1;
+    private long dernierAjoutJ2;
+    private final int idBorne;
     private int maxSideCapacity;
+    private Joueur proprietaire;
+    private Carte regleSpeciale;
 
+    /**
+     * Construit une borne vide et libre, de capacité 3.
+     *
+     * @param idBorne numéro de la borne, de 1 à 9
+     * @throws IllegalArgumentException si le numéro est hors limites
+     */
     public Borne(int idBorne) {
+        if (idBorne < 1 || idBorne > Partie.NB_BORNES) {
+            throw new IllegalArgumentException("Numéro de borne invalide : " + idBorne);
+        }
         this.idBorne = idBorne;
         this.cartesJ1 = new ArrayList<>();
         this.cartesJ2 = new ArrayList<>();
         this.regleSpeciale = null;
         this.proprietaire = null;
-        this.maxSideCapacity = 3;
+        this.maxSideCapacity = CAPACITE_STANDARD;
     }
 
-    public void addCarte(Carte carte, int joueur) {
-        if (joueur == 1) {
-            cartesJ1.add(carte);
-        } else if (joueur == 2) {
-            cartesJ2.add(carte);
+    /**
+     * Représentation texte de la borne : propriétaire, règle spéciale et cartes
+     * des deux côtés, numérotées à partir de 1. Pas de saut de ligne final.
+     *
+     * @return trois lignes de texte
+     */
+    public String getBorneToString() {
+        String etat = isOwned() ? "revendiquée par le joueur " + getNumeroProprietaire() : "libre";
+        String regle = "";
+        if (regleSpeciale != null) {
+            regle = " - " + ((CarteCDB) regleSpeciale).getRegleSpeciale();
         }
+        return "Borne " + idBorne + " [" + etat + "]" + regle + "\n"
+                + "  J1 : " + coteToString(1) + "\n"
+                + "  J2 : " + coteToString(2);
     }
 
-    public void removeCarte(Carte carte, int joueur) {
-        if (joueur == 1) {
-            cartesJ1.remove(carte);
-        } else if (joueur == 2) {
-            cartesJ2.remove(carte);
+    /**
+     * Carte située d'un côté de la borne.
+     *
+     * @param joueur numéro du joueur (1 ou 2)
+     * @param numero numéro de la carte sur ce côté, à partir de 1
+     * @return la carte
+     * @throws IllegalArgumentException si le joueur ou le numéro est invalide
+     */
+    public Carte getCardBySideAndID(int joueur, int numero) {
+        List<Carte> cote = coteDe(joueur);
+        if (numero < 1 || numero > cote.size()) {
+            throw new IllegalArgumentException("Borne " + idBorne + " : pas de carte n°" + numero
+                    + " du côté du joueur " + joueur);
         }
+        return cote.get(numero - 1);
     }
 
+    /**
+     * Cartes d'un côté, en lecture seule.
+     *
+     * @param joueur numéro du joueur
+     * @return la liste non modifiable des cartes
+     */
     public List<Carte> getCartes(int joueur) {
-        if (joueur == 1) {
-            return cartesJ1;
-        } else if (joueur == 2) {
-            return cartesJ2;
-        }
-        return null;
+        return Collections.unmodifiableList(coteDe(joueur));
     }
 
-    public void setRegleSpeciale(Carte regleSpeciale) {
-        this.regleSpeciale = regleSpeciale;
-    }
-
-    public Carte getRegleSpeciale() {
-        return regleSpeciale;
-    }
-
-    public boolean isOwned() {
-        return proprietaire != null;
-    }
-
-    public boolean areYouThere(int joueur,Carte toLookFor) {
-        boolean result = false;
-        switch (joueur) {
-            case 1:
-                for (int i=0; i<cartesJ1.size();i++) {
-                    if (toLookFor == cartesJ1.get(i)) {result = true;}
-                }
-            case 2:
-                for (int i=0; i<cartesJ2.size();i++) {
-                    if (toLookFor == cartesJ2.get(i)) {result = true;}
-                }
-            default:
-        }
-        return result;
-    }
-
-    public boolean isEmpty(Joueur joueur) {
-        if (joueur.getNumero() == 1) {
-            return cartesJ1.size() == 0;
-        } else {
-            return cartesJ2.size() == 0;
-        }
-    }
-
-    public Joueur getProprietaire() {
-        return proprietaire;
-    }
-
-    public void setProprietaire(Joueur proprietaire) {
-        this.proprietaire = proprietaire;
-    }
-
+    /**
+     * @return le numéro de la borne (1 à 9)
+     */
     public int getIdBorne() {
         return idBorne;
     }
 
+    /**
+     * @return le nombre maximal de cartes par côté (3 ou 4)
+     */
     public int getMaxSideCapacity() {
         return maxSideCapacity;
     }
 
+    /**
+     * Numéro du propriétaire, pratique pour les comparaisons : évite de tester
+     * null partout.
+     *
+     * @return 1, 2, ou 0 si la borne est libre
+     */
+    public int getNumeroProprietaire() {
+        return proprietaire == null ? 0 : proprietaire.getNumero();
+    }
+
+    /**
+     * @return le propriétaire, ou null
+     */
+    public Joueur getProprietaire() {
+        return proprietaire;
+    }
+
+    /**
+     * @return la carte de mode de combat posée sur la borne, ou null
+     */
+    public Carte getRegleSpeciale() {
+        return regleSpeciale;
+    }
+
+    /**
+     * Nombre de cartes d'un côté.
+     *
+     * @param joueur numéro du joueur
+     * @return le nombre de cartes
+     */
+    public int getSideSize(int joueur) {
+        return coteDe(joueur).size();
+    }
+
+    /**
+     * Change la capacité de la borne.
+     *
+     * @param maxSideCapacity 3 ou 4
+     * @throws IllegalArgumentException pour toute autre valeur
+     */
     public void setMaxSideCapacity(int maxSideCapacity) {
+        if (maxSideCapacity != CAPACITE_STANDARD && maxSideCapacity != CAPACITE_BOUE) {
+            throw new IllegalArgumentException("Capacité de borne invalide : " + maxSideCapacity);
+        }
         this.maxSideCapacity = maxSideCapacity;
     }
 
-    public boolean isFull(int joueur) {
+    /**
+     * Donne la borne à un joueur. Une borne ne change plus de main ensuite.
+     *
+     * @param proprietaire vainqueur de la borne
+     * @throws IllegalStateException si la borne est déjà revendiquée
+     */
+    public void setProprietaire(Joueur proprietaire) {
+        Objects.requireNonNull(proprietaire, "Propriétaire absent");
+        if (isOwned()) {
+            throw new IllegalStateException("La borne " + idBorne + " est déjà revendiquée");
+        }
+        this.proprietaire = proprietaire;
+    }
+
+    /**
+     * Pose (ou remplace) la règle spéciale et ajuste la capacité en conséquence.
+     * Si la capacité redescend à 3, les côtés qui ont 4 cartes les gardent.
+     *
+     * @param regleSpeciale une CarteCDB, ou null pour retirer la règle
+     * @throws IllegalArgumentException si la carte n'est pas une CarteCDB
+     * @throws IllegalStateException    si la borne est déjà revendiquée
+     */
+    public void setRegleSpeciale(Carte regleSpeciale) {
+        if (isOwned()) {
+            throw new IllegalStateException("Borne " + idBorne + " revendiquée : sa règle ne change plus");
+        }
+        if (regleSpeciale == null) {
+            this.regleSpeciale = null;
+            setMaxSideCapacity(CAPACITE_STANDARD);
+            return;
+        }
+        if (!(regleSpeciale instanceof CarteCDB)) {
+            throw new IllegalArgumentException("Seule une carte de mode de combat peut être une règle : "
+                    + regleSpeciale);
+        }
+        this.regleSpeciale = regleSpeciale;
+        setMaxSideCapacity(((CarteCDB) regleSpeciale).getRegleSpeciale().getCapacite());
+    }
+
+    /**
+     * Ajoute une carte d'un côté et mémorise le moment de l'ajout, qui sert à
+     * départager les égalités.
+     *
+     * @param joueur numéro du joueur
+     * @param carte  carte Clan ou troupe d'élite
+     * @throws IllegalArgumentException si la carte n'est pas posable
+     * @throws IllegalStateException    si la borne est revendiquée ou le côté plein
+     */
+    public void addCarte(int joueur, Carte carte) {
+        Objects.requireNonNull(carte, "Impossible de poser une carte null");
+        if (!(carte instanceof CarteClan)) {
+            throw new IllegalArgumentException("Cette carte ne se pose pas sur un côté : " + carte);
+        }
+        if (isOwned()) {
+            throw new IllegalStateException("La borne " + idBorne + " est déjà revendiquée");
+        }
+        if (isFull(joueur)) {
+            throw new IllegalStateException("Borne " + idBorne + " pleine pour le joueur " + joueur);
+        }
+        coteDe(joueur).add(carte);
+        compteurAjouts++;
         if (joueur == 1) {
-            return cartesJ1.size() >= maxSideCapacity;
-        } else if (joueur == 2) {
-            return cartesJ2.size() >= maxSideCapacity;
+            dernierAjoutJ1 = compteurAjouts;
+        } else {
+            dernierAjoutJ2 = compteurAjouts;
+        }
+    }
+
+    /**
+     * Indique si une carte précise est du côté d'un joueur.
+     *
+     * @param joueur    numéro du joueur
+     * @param toLookFor carte recherchée (comparaison par identité)
+     * @return true si la carte y est
+     */
+    public boolean areYouThere(int joueur, Carte toLookFor) {
+        for (Carte carte : coteDe(joueur)) {
+            if (carte == toLookFor) {
+                return true;
+            }
         }
         return false;
     }
 
-    public int getSideSize(Joueur joueur) {
-        int size = 0;
-        switch (joueur.getNumero()) {
-            case 1: size = cartesJ1.size();
-            case 2: size = cartesJ2.size();
-            default: size = 0;
-        }
-        return size;
-    }
+    /**
+     * Bonus de la combinaison formée par trois cartes :
+     * suite couleur 400, brelan 300, couleur 200, suite 100, somme simple 0.
+     *
+     * @param trio exactement trois cartes
+     * @return le bonus
+     */
+    public int checkForCombination(List<Carte> trio) {
+        boolean memeCouleur = checkForSameColor(trio);
+        boolean suite = checkForSuite(trio);
+        boolean memeValeur = trio.get(0).getValeur() == trio.get(1).getValeur()
+                && trio.get(0).getValeur() == trio.get(2).getValeur();
 
-    public int revendiquer() {
-        if (regleSpeciale != null) {
-            return this.regleSpeciale.revendiquer(this);
-        }
-        else {
-            int scoreJ1 = this.cartesJ1.get(0).getValeur() + this.cartesJ1.get(1).getValeur() + this.cartesJ1.get(2).getValeur();
-            int scoreJ2 = this.cartesJ2.get(0).getValeur() + this.cartesJ2.get(1).getValeur() + this.cartesJ2.get(2).getValeur();
-
-            scoreJ1 += this.checkForCombination(1);
-            scoreJ2 += this.checkForCombination(2);
-
-            if (scoreJ1 > scoreJ2) {
-                return 1;
-            }
-            else if (scoreJ1 < scoreJ2) {
-                return 2;
-            }
-            else if (scoreJ1 == scoreJ2) {
-                return -1;
-            }
+        if (memeCouleur && suite) {
+            return 400;
+        } else if (memeValeur) {
+            return 300;
+        } else if (memeCouleur) {
+            return 200;
+        } else if (suite) {
+            return 100;
         }
         return 0;
     }
 
-    public int checkForCombination(int joueur) {
-    List<Carte> cartes = (joueur == 1) ? this.cartesJ1 : this.cartesJ2;
-
-    int v1 = cartes.get(0).getValeur();
-    int v2 = cartes.get(1).getValeur();
-    int v3 = cartes.get(2).getValeur();
-
-    boolean memeCouleur = this.checkForSameColor(joueur);
-    boolean suite = this.checkForSuite(joueur);
-    boolean memeValeur = v1 == v2 && v1 == v3;
-
-    if (memeCouleur && suite) {
-        return 400;
-    }
-    else if (memeValeur) {
-        return 300;
-    }
-    else if (memeCouleur) {
-        return 200;
-    }
-    else if (suite) {
-        return 100;
-    }
-    return 0;
-}
-
-    public boolean checkForSameColor(int joueur) {
-        switch (joueur) {
-            case 1: if (this.cartesJ1.get(0).getCouleur() == this.cartesJ1.get(1).getCouleur() && this.cartesJ1.get(0).getCouleur() == this.cartesJ1.get(2).getCouleur()) {return true;}
-            case 2: if (this.cartesJ2.get(0).getCouleur() == this.cartesJ2.get(1).getCouleur() && this.cartesJ2.get(0).getCouleur() == this.cartesJ2.get(2).getCouleur()) {return true;}
-            default:
-        }
-        return false;
+    /**
+     * Indique si les trois cartes ont la même couleur.
+     *
+     * @param trio exactement trois cartes
+     * @return true pour une couleur
+     */
+    public boolean checkForSameColor(List<Carte> trio) {
+        return trio.get(0).getCouleur() == trio.get(1).getCouleur()
+                && trio.get(0).getCouleur() == trio.get(2).getCouleur();
     }
 
-    public boolean checkForSuite(int joueur) {
-        int v1 = 0;
-        int v2 = 0;
-        int v3 = 0;
-        List<Integer> listeDeValeurs = new ArrayList<>();
+    /**
+     * Indique si les trois valeurs se suivent, dans n'importe quel ordre de pose.
+     *
+     * @param trio exactement trois cartes
+     * @return true pour une suite
+     */
+    public boolean checkForSuite(List<Carte> trio) {
+        int[] valeurs = {trio.get(0).getValeur(), trio.get(1).getValeur(), trio.get(2).getValeur()};
+        Arrays.sort(valeurs);
+        return valeurs[0] + 1 == valeurs[1] && valeurs[1] + 1 == valeurs[2];
+    }
+
+    /**
+     * Liste interne d'un côté. C'est le seul endroit qui traduit un numéro de
+     * joueur en liste.
+     *
+     * @param joueur 1 ou 2
+     * @return la liste modifiable
+     * @throws IllegalArgumentException pour tout autre numéro
+     */
+    private List<Carte> coteDe(int joueur) {
         switch (joueur) {
             case 1:
-                v1 = this.cartesJ1.get(0).getValeur();
-                v2 = this.cartesJ1.get(1).getValeur();
-                v3 = this.cartesJ1.get(2).getValeur();
-                listeDeValeurs.add(v1);
-                listeDeValeurs.add(v2);
-                listeDeValeurs.add(v3);
-                listeDeValeurs.sort(Comparator.naturalOrder());
-                v1 = listeDeValeurs.get(0);
-                v2 = listeDeValeurs.get(1);
-                v3 = listeDeValeurs.get(2);
-                if (v1 == v2-1 && v1 == v3-2) {return true;}
-                break;
-            case 2: 
-                v1 = this.cartesJ2.get(0).getValeur();
-                v2 = this.cartesJ2.get(1).getValeur();
-                v3 = this.cartesJ2.get(2).getValeur();
-                listeDeValeurs.add(v1);
-                listeDeValeurs.add(v2);
-                listeDeValeurs.add(v3);
-                listeDeValeurs.sort(Comparator.naturalOrder());
-                v1 = listeDeValeurs.get(0);
-                v2 = listeDeValeurs.get(1);
-                v3 = listeDeValeurs.get(2);
-                if (v1 == v2-1 && v1 == v3-2) {return true;}
-                break;
-            default: break;
-        }
-        return false;
-    }
-
-    public Carte getCardBySideAndID(Joueur joueur,int id) {
-        switch (joueur.getNumero()) {
-            case 1: if (id > 0 && id <= this.getSideSize(joueur)) {return cartesJ1.get(id - 1);} else {return  null;}
-            case 2: if (id > 0 && id <= this.getSideSize(joueur)) {return cartesJ2.get(id - 1);} else {return  null;}
-            default: return null;
+                return cartesJ1;
+            case 2:
+                return cartesJ2;
+            default:
+                throw new IllegalArgumentException("Numéro de joueur invalide : " + joueur);
         }
     }
 
-    public Carte getCardBySideAndID(int joueur,int id) {
-        switch (joueur) {
-            case 1: if (id > 0 && id <= this.cartesJ1.size()) {return cartesJ1.get(id - 1);} else {return  null;}
-            case 2: if (id > 0 && id <= this.cartesJ2.size()) {return cartesJ2.get(id - 1);} else {return  null;}
-            default: return null;
+    /**
+     * Cartes d'un côté sur une ligne : "(1) Rouge 7   (2) Bleu 3", ou "-".
+     *
+     * @param joueur numéro du joueur
+     * @return la ligne
+     */
+    private String coteToString(int joueur) {
+        List<Carte> cote = coteDe(joueur);
+        if (cote.isEmpty()) {
+            return "-";
         }
-    }
-
-    public String getBorneToString() {
-        String result = "Borne " + this.idBorne + " ; Revendiquée par " + this.proprietaire + "\n";
-        result += "Cartes du joueur 1: " + "\n";
-        for (int i=0; i<cartesJ1.size();i++) {
-            result += "(" + i + ") " + this.cartesJ1.get(i).toString() + "\n";
+        String result = "";
+        for (int i = 0; i < cote.size(); i++) {
+            result += (i > 0 ? "   " : "") + "(" + (i + 1) + ") " + cote.get(i);
         }
-        result += "Cartes du joueur 2: " + "\n";
-        for (int i=0; i<cartesJ2.size();i++) {
-            result += "(" + i + ") " + this.cartesJ2.get(i).toString() + "\n";
-        }
-        result += "\n";
         return result;
     }
 
-    public void addCarte(int joueur,Carte toAdd) {
-        switch (joueur) {
-            case 1: this.cartesJ1.add(toAdd);
-            case 2: this.cartesJ2.add(toAdd);
+    /**
+     * Compare deux scores. En cas d'égalité, le joueur qui a complété son côté
+     * en premier (dernière carte posée le plus tôt) l'emporte.
+     *
+     * @param scoreJ1 score du joueur 1
+     * @param scoreJ2 score du joueur 2
+     * @return 1 ou 2
+     */
+    public int designerVainqueur(int scoreJ1, int scoreJ2) {
+        if (scoreJ1 > scoreJ2) {
+            return 1;
         }
+        if (scoreJ2 > scoreJ1) {
+            return 2;
+        }
+        return dernierAjoutJ1 < dernierAjoutJ2 ? 1 : 2;
     }
 
-    public void removeCarte(int joueur, int id) {
-        switch (joueur) {
-            case 1: this.cartesJ1.remove(id-1);
-            case 2: this.cartesJ2.remove(id-1);
-        }
+    /**
+     * Indique si un joueur peut encore poser une carte ici.
+     *
+     * @param joueur numéro du joueur
+     * @return true si la borne est libre et son côté non plein
+     */
+    public boolean estOuverte(int joueur) {
+        return !isOwned() && !isFull(joueur);
     }
 
-    public Carte piocher(int joueur,Carte toPick) {
-        switch (joueur) {
-            case 1: for (int i=0;i<cartesJ1.size();i++) {
-                if (cartesJ1.get(i) == toPick) {
-                    Carte c = toPick;
-                    cartesJ1.remove(toPick);
-                    return c;
-                }
-            }
-            case 2: for (int i=0;i<cartesJ2.size();i++) {
-                if (cartesJ2.get(i) == toPick) {
-                    Carte c = toPick;
-                    cartesJ2.remove(toPick);
-                    return c;
-                }
-            }
-            default: return null;
+    /**
+     * Indique si une ruse peut retirer une carte de ce côté.
+     *
+     * @param joueur propriétaire des cartes
+     * @return true si la borne est libre et le côté non vide
+     */
+    public boolean estRetirable(int joueur) {
+        return !isOwned() && !isEmpty(joueur);
+    }
+
+    /**
+     * @return true si la borne est libre et que les deux côtés sont complets
+     */
+    public boolean estRevendicable() {
+        return !isOwned() && isFull(1) && isFull(2);
+    }
+
+    /**
+     * @param joueur numéro du joueur
+     * @return true si ce côté n'a aucune carte
+     */
+    public boolean isEmpty(int joueur) {
+        return coteDe(joueur).isEmpty();
+    }
+
+    /**
+     * @param joueur numéro du joueur
+     * @return true si ce côté a atteint la capacité
+     */
+    public boolean isFull(int joueur) {
+        return coteDe(joueur).size() >= maxSideCapacity;
+    }
+
+    /**
+     * @return true si la borne a un propriétaire
+     */
+    public boolean isOwned() {
+        return proprietaire != null;
+    }
+
+    /**
+     * Indique si une ruse peut retirer cette carte précise.
+     *
+     * @param joueur propriétaire de la carte
+     * @param carte  carte visée
+     * @return true si la borne est libre et contient la carte
+     */
+    public boolean peutRetirer(int joueur, Carte carte) {
+        return !isOwned() && areYouThere(joueur, carte);
+    }
+
+    /**
+     * Retire une carte d'un côté et la renvoie.
+     *
+     * @param joueur propriétaire de la carte
+     * @param toPick carte à retirer
+     * @return la carte retirée
+     * @throws IllegalStateException    si la borne est revendiquée
+     * @throws IllegalArgumentException si la carte n'est pas de ce côté
+     */
+    public Carte piocher(int joueur, Carte toPick) {
+        if (isOwned()) {
+            throw new IllegalStateException("La borne " + idBorne + " est déjà revendiquée");
         }
+        if (!areYouThere(joueur, toPick)) {
+            throw new IllegalArgumentException("Carte absente de la borne " + idBorne + " : " + toPick);
+        }
+        coteDe(joueur).remove(toPick);
+        return toPick;
+    }
+
+    /**
+     * Désigne le vainqueur d'une borne complète, selon sa règle spéciale s'il y
+     * en a une, sinon selon la combinaison puis la somme.
+     *
+     * @return 1 ou 2
+     * @throws IllegalStateException si la borne n'est pas revendicable
+     */
+    public int revendiquer() {
+        if (!estRevendicable()) {
+            throw new IllegalStateException("La borne " + idBorne + " n'est pas revendicable");
+        }
+        if (regleSpeciale != null) {
+            return regleSpeciale.revendiquer(this);
+        }
+        return designerVainqueur(scoreMeilleurTriplet(1), scoreMeilleurTriplet(2));
+    }
+
+    /**
+     * Score du meilleur groupe de trois cartes d'un côté. Avec trois cartes il
+     * n'y en a qu'un ; avec quatre (Combat de boue) on teste les quatre.
+     *
+     * @param joueur numéro du joueur
+     * @return le meilleur score (bonus + somme)
+     * @throws IllegalStateException s'il y a moins de trois cartes
+     */
+    public int scoreMeilleurTriplet(int joueur) {
+        List<Carte> cote = coteDe(joueur);
+        if (cote.size() < 3) {
+            throw new IllegalStateException("Borne " + idBorne + " : il faut au moins 3 cartes pour compter");
+        }
+        int max = 0;
+        for (int a = 0; a < cote.size(); a++) {
+            for (int b = a + 1; b < cote.size(); b++) {
+                for (int c = b + 1; c < cote.size(); c++) {
+                    max = Math.max(max, scoreTriplet(Arrays.asList(cote.get(a), cote.get(b), cote.get(c))));
+                }
+            }
+        }
+        return max;
+    }
+
+    /**
+     * Score d'un groupe de trois cartes.
+     *
+     * @param trio exactement trois cartes
+     * @return somme des valeurs plus bonus de combinaison
+     */
+    private int scoreTriplet(List<Carte> trio) {
+        int somme = trio.get(0).getValeur() + trio.get(1).getValeur() + trio.get(2).getValeur();
+        return somme + checkForCombination(trio);
+    }
+
+    /**
+     * Somme des trois plus fortes valeurs d'un côté, sans combinaisons
+     * (Colin-Maillard).
+     *
+     * @param joueur numéro du joueur
+     * @return la somme
+     * @throws IllegalStateException s'il y a moins de trois cartes
+     */
+    public int sommeMeilleuresCartes(int joueur) {
+        List<Integer> valeurs = new ArrayList<>();
+        for (Carte carte : coteDe(joueur)) {
+            valeurs.add(carte.getValeur());
+        }
+        if (valeurs.size() < 3) {
+            throw new IllegalStateException("Borne " + idBorne + " : il faut au moins 3 cartes pour compter");
+        }
+        valeurs.sort(Collections.reverseOrder());
+        return valeurs.get(0) + valeurs.get(1) + valeurs.get(2);
     }
 }

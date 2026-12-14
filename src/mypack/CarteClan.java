@@ -1,61 +1,139 @@
 package mypack;
 
 import java.util.Comparator;
+import java.util.Objects;
 
-public class CarteClan extends Carte{
-    protected Couleur couleur;
-    protected int valeur;
+/**
+ * Carte Clan : une couleur et une valeur de 1 à 9.
+ * Classe mère de {@link TroupeElite}.
+ */
+public class CarteClan extends Carte {
+
     public static final Comparator<CarteClan> PAR_VALEUR = Comparator.comparingInt(c -> c.valeur);
 
+    protected Couleur couleur;
+    protected int valeur;
+
+    /**
+     * Construit une carte Clan.
+     *
+     * @param id      identifiant unique
+     * @param couleur couleur de la carte (NEUTRE pour une troupe d'élite non résolue)
+     * @param valeur  valeur entre 0 et 9 (0 pour une troupe d'élite non résolue)
+     * @throws NullPointerException     si la couleur est null
+     * @throws IllegalArgumentException si la valeur est hors limites
+     */
     public CarteClan(int id, Couleur couleur, int valeur) {
         super(id);
-        this.couleur = couleur;
+        this.couleur = Objects.requireNonNull(couleur, "La couleur d'une carte Clan est obligatoire");
+        if (valeur < 0 || valeur > 9) {
+            throw new IllegalArgumentException("Valeur de carte invalide : " + valeur);
+        }
         this.valeur = valeur;
     }
 
-    public String toString() {
-        return "CarteClan [id=" + id + ", couleur=" + couleur + ", valeur=" + valeur + "]";
-    }
-
-    //Aucune valeur ne doit être modifiée après la création de la carte, donc pas de setters pour couleur et valeurs
+    /**
+     * Couleur de la carte.
+     * Pas de setter ici : seule une troupe d'élite peut changer de couleur.
+     *
+     * @return la couleur
+     */
+    @Override
     public Couleur getCouleur() {
         return couleur;
     }
 
+    /**
+     * Valeur de la carte.
+     *
+     * @return la valeur
+     */
+    @Override
     public int getValeur() {
         return valeur;
     }
 
-    public Boolean estTactique() {
-        return false; // Les cartes de clan ne sont pas tactiques
+    /**
+     * Une carte Clan peut être jouée s'il reste une borne libre et non pleine
+     * du côté du joueur.
+     *
+     * @param partie partie en cours
+     * @param joueur joueur qui possède la carte
+     * @return true si au moins une borne est disponible
+     */
+    @Override
+    public boolean aUnCoupPossible(Partie partie, Joueur joueur) {
+        return partie.existeBorneOuverte(joueur);
     }
 
+    /**
+     * Vérifie que la borne visée existe, n'est pas revendiquée et a encore
+     * de la place du côté du joueur.
+     *
+     * @param cmd commande à vérifier
+     * @return true si la carte peut être posée
+     */
+    @Override
     public Boolean estJouable(Commande cmd) {
-        // Implémentation de la logique pour déterminer si la carte est jouable
-        return true; // Exemple : toutes les cartes de clan sont jouables
+        Borne destination = cmd.getBorneDest();
+        return destination != null && destination.estOuverte(cmd.getNumeroJoueur());
     }
 
-    public Cible instructionsSupplementaires(Vue vue,Partie partie,Joueur joueur) {
-        int cible = 0;
-        while (true) { 
-            cible = vue.askForInt("Entrez le numéro de la borne où jouer la carte (1 à 9) : ");
-            if (cible < 1 || cible > 9) {
-                vue.say("Le numéro doit être compris entre 1 et 9.");
-                continue;
-            }
-            if (vue.askForBoolean("Vous avez choisi la borne n°" + cible + ". Confirmez-vous ? (o/n) : ")) {
-                break;
-            }
-        }
-        return new Cible(null,partie.getBorneByID(cible),null);
+    /**
+     * Les cartes Clan ne comptent pas dans la limite des Tactiques.
+     *
+     * @return false
+     */
+    @Override
+    public Boolean estTactique() {
+        return false;
     }
 
-    public void executer(Vue vue,Commande cmd,Partie partie) {
-        cmd.getCible().getBorneDest().addCarte(cmd.getJoueur().getNumero(),cmd.getCarte());
+    /**
+     * Pose la carte sur la borne choisie puis la retire de la main.
+     *
+     * @param vue    non utilisée
+     * @param cmd    commande validée
+     * @param partie partie en cours
+     */
+    @Override
+    public void executer(Vue vue, Commande cmd, Partie partie) {
+        cmd.getBorneDest().addCarte(cmd.getNumeroJoueur(), cmd.getCarte());
         cmd.getJoueur().removeFromDeck(cmd.getCarte());
     }
 
+    /**
+     * Demande sur quelle borne poser la carte.
+     *
+     * @param vue    interface de saisie
+     * @param partie partie en cours
+     * @param joueur joueur qui joue
+     * @return une cible ne contenant que la borne de destination
+     */
+    @Override
+    public Cible instructionsSupplementaires(Vue vue, Partie partie, Joueur joueur) {
+        return new Cible(null, partie.demanderBorneOuverte(vue, joueur), null);
+    }
+
+    /**
+     * Une carte Clan n'impose aucune règle à une borne.
+     *
+     * @param borne borne concernée
+     * @return jamais de valeur
+     * @throws UnsupportedOperationException toujours
+     */
+    @Override
     public int revendiquer(Borne borne) {
-        return 0;
+        throw new UnsupportedOperationException("Une carte Clan ne peut pas servir de règle spéciale : " + this);
+    }
+
+    /**
+     * Exemple d'affichage : "Rouge 7".
+     *
+     * @return couleur puis valeur
+     */
+    @Override
+    public String toString() {
+        return couleur + " " + valeur;
     }
 }

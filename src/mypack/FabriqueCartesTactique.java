@@ -1,69 +1,55 @@
 package mypack;
 
+/**
+ * Fabrique des 64 cartes du mode Tactique.
+ */
 public class FabriqueCartesTactique implements FabriqueCartes {
 
+    private final FabriqueCartes fabriqueClan;
+
+    /**
+     * Prépare la fabrique des cartes Clan, réutilisée pour les ids 1 à 54.
+     */
     public FabriqueCartesTactique() {
-        // Constructor implementation
+        this.fabriqueClan = new FabriqueCartesStandard();
     }
 
+    /**
+     * 1 à 54 : Clan ; 55 à 58 : troupes d'élite ; 59 et 60 : modes de combat ;
+     * 61 à 64 : ruses.
+     *
+     * @param id identifiant de 1 à 64
+     * @return la carte
+     * @throws IllegalArgumentException si l'id est hors limites
+     */
+    @Override
     public Carte creerCarte(int id) {
-        Carte card = null;
-
         if (id >= 1 && id <= 54) {
-            Couleur c = null;
-            if (id >= 1 && id <= 9) {
-                c = Couleur.ROUGE;
-            }
-            else if (id >= 10 && id <= 18) {
-                c = Couleur.ORANGE;
-            }
-            else if (id >= 19 && id <= 27) {
-                c = Couleur.ORANGE;
-            }
-            else if (id >= 28 && id <= 36) {
-                c = Couleur.ORANGE;
-            }
-            else if (id >= 37 && id <= 45) {
-                c = Couleur.ORANGE;
-            }
-            else if (id >= 46 && id <= 54) {
-                c = Couleur.VIOLET;
-            }
-            card = new CarteClan(id, c, id % 9);
+            return fabriqueClan.creerCarte(id);
         }
-        else if (id >= 55 && id <= 64) {
-            if (id == 55 || id == 56) {
-                card = new TroupeElite(id, Couleur.NEUTRE, 0, TypeTroupe.JOKER);
-            }
-            else if (id == 57) {
-                card = new TroupeElite(id, Couleur.NEUTRE, 7, TypeTroupe.ESPION);
-            }
-            else if (id == 58) {
-                card = new TroupeElite(id, Couleur.NEUTRE, 0, TypeTroupe.PORTE_BOUCLIER);
-            }
-            else if (id == 59) {
-                card = new CarteCDB(id, RegleSpeciale.COLIN_MAILLARD);
-            }
-            else if (id == 60) {
-                card = new CarteCDB(id, RegleSpeciale.COMBAT_DE_BOUE);
-            }
-            else if (id == 61) {
-                card = new CarteTactique(id, EffetTactique.CHASSEUR_DE_PRIMES);
-            }
-            else if (id == 62) {
-                card = new CarteTactique(id, EffetTactique.STRATEGE);
-            }
-            else if (id == 63) {
-                card = new CarteTactique(id, EffetTactique.BANSHEE);
-            }
-            else {
-                card = new CarteTactique(id, EffetTactique.TRAITRE); // id == 64
-            }
+        switch (id) {
+            case 55:
+            case 56:
+                return new TroupeElite(id, Couleur.NEUTRE, 0, TypeTroupe.JOKER);
+            case 57:
+                return new TroupeElite(id, Couleur.NEUTRE, 7, TypeTroupe.ESPION);
+            case 58:
+                return new TroupeElite(id, Couleur.NEUTRE, 0, TypeTroupe.PORTE_BOUCLIER);
+            case 59:
+                return new CarteCDB(id, RegleSpeciale.COLIN_MAILLARD);
+            case 60:
+                return new CarteCDB(id, RegleSpeciale.COMBAT_DE_BOUE);
+            case 61:
+                return new CarteTactique(id, EffetTactique.CHASSEUR_DE_PRIMES);
+            case 62:
+                return new CarteTactique(id, EffetTactique.STRATEGE);
+            case 63:
+                return new CarteTactique(id, EffetTactique.BANSHEE);
+            case 64:
+                return new CarteTactique(id, EffetTactique.TRAITRE);
+            default:
+                throw new IllegalArgumentException("Aucune carte avec l'id " + id);
         }
-        else {
-            throw new IllegalArgumentException("");
-        }
-
-        return card;
     }
 }
+

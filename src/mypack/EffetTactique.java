@@ -1,13 +1,174 @@
 package mypack;
 
-import java.util.function.IntPredicate;
+import java.util.ArrayList;
+import java.util.List;
 
+/**
+ * Les quatre ruses et leurs effets.
+ */
 public enum EffetTactique {
-    CHASSEUR_DE_PRIMES,STRATEGE,BANSHEE,TRAITRE;
+    CHASSEUR_DE_PRIMES, STRATEGE, BANSHEE, TRAITRE;
 
-    private EffetTactique() {
+    private static final int NB_CARTES_CHASSEUR = 3;
+
+    /**
+     * @return l'explication de l'effet
+     */
+    public String getEffetToString() {
+        switch (this) {
+            case CHASSEUR_DE_PRIMES:
+                return "Piochez 3 cartes, prenez 1 carte, reposez les 2 autres.";
+            case STRATEGE:
+                return "Prenez une de vos cartes et changez-la de borne.";
+            case BANSHEE:
+                return "Défaussez une carte de l'adversaire.";
+            case TRAITRE:
+                return "Prenez une carte de l'adversaire et placez-la sur une de vos bornes.";
+            default:
+                throw new IllegalStateException("Effet inconnu : " + name());
+        }
     }
 
+    /**
+     * Indique si l'effet a au moins une cible légale.
+     *
+     * @param partie partie en cours
+     * @param joueur joueur qui possède la ruse
+     * @return true si la ruse peut être jouée
+     */
+    public boolean aUnCoupPossible(Partie partie, Joueur joueur) {
+        int adversaire = joueur.getNumeroAdversaire();
+        switch (this) {
+            case CHASSEUR_DE_PRIMES:
+                return !partie.getPiocheClan().estVide() || !partie.getPiocheTactique().estVide();
+            case STRATEGE:
+                return partie.existeBorne(borne -> partie.estDepartStratege(borne, joueur));
+            case BANSHEE:
+                return partie.existeBorne(borne -> borne.estRetirable(adversaire));
+            case TRAITRE:
+                return partie.existeBorne(borne -> borne.estRetirable(adversaire))
+                        && partie.existeBorneOuverte(joueur);
+            default:
+                throw new IllegalStateException("Effet inconnu : " + name());
+        }
+    }
+
+    /**
+     * Vérifie les cibles choisies.
+     *
+     * @param cmd commande à vérifier
+     * @return true si le coup est légal
+     */
+    public boolean estJouable(Commande cmd) {
+        int moi = cmd.getNumeroJoueur();
+        int adversaire = cmd.getJoueur().getNumeroAdversaire();
+        Borne depart = cmd.getBorneActuelle();
+        Borne arrivee = cmd.getBorneDest();
+        switch (this) {
+            case CHASSEUR_DE_PRIMES:
+                return true;
+            case STRATEGE:
+                return depart != null && arrivee != null && depart != arrivee
+                        && depart.peutRetirer(moi, cmd.getCarteVisee()) && arrivee.estOuverte(moi);
+            case BANSHEE:
+                return depart != null && depart.peutRetirer(adversaire, cmd.getCarteVisee());
+            case TRAITRE:
+                return depart != null && arrivee != null
+                        && depart.peutRetirer(adversaire, cmd.getCarteVisee()) && arrivee.estOuverte(moi);
+            default:
+                throw new IllegalStateException("Effet inconnu : " + name());
+        }
+    }
+
+    /**
+     * Demande les cibles de l'effet. Le Chasseur de primes n'en a pas, le
+     * Stratège vise une de vos cartes, la Banshee et le Traître une carte adverse.
+     *
+     * @param vue    interface de saisie
+     * @param partie partie en cours
+     * @param joueur joueur qui joue
+     * @return la cible choisie
+     */
+    public Cible instructionsSupplementaires(Vue vue, Partie partie, Joueur joueur) {
+        int moi = joueur.getNumero();
+        int adversaire = joueur.getNumeroAdversaire();
+        switch (this) {
+            case CHASSEUR_DE_PRIMES:
+                return new Cible(null, null, null);
+
+            case STRATEGE: {
+                Borne depart = partie.demanderBorne(vue, "Numéro de la borne de départ (1 à 9)",
+                        borne -> partie.estDepartStratege(borne, joueur),
+                        "Choisissez une borne libre où vous avez une carte à déplacer.");
+                Carte carte = demanderCarte(vue, depart, moi, "déplacer");
+                Borne arrivee = partie.demanderBorne(vue, "Numéro de la borne d'arrivée (1 à 9)",
+                        borne -> borne != depart && borne.estOuverte(moi),
+                        "Choisissez une autre borne, libre et non pleine de votre côté.");
+                return new Cible(depart, arrivee, carte);
+            }
+
+            case BANSHEE: {
+                Borne depart = partie.demanderBorne(vue, "Numéro de la borne visée (1 à 9)",
+                        borne -> borne.estRetirable(adversaire),
+                        "Choisissez une borne libre où l'adversaire a une carte.");
+                Carte carte = demanderCarte(vue, depart, adversaire, "défausser");
+                return new Cible(depart, null, carte);
+            }
+
+            case TRAITRE: {
+                Borne depart = partie.demanderBorne(vue, "Numéro de la borne de départ (1 à 9)",
+                        borne -> borne.estRetirable(adversaire),
+                        "Choisissez une borne libre où l'adversaire a une carte.");
+                Carte carte = demanderCarte(vue, depart, adversaire, "voler");
+                Borne arrivee = partie.demanderBorne(vue, "Numéro de la borne d'arrivée (1 à 9)",
+                        borne -> borne.estOuverte(moi),
+                        "Choisissez une borne libre et non pleine de votre côté.");
+                return new Cible(depart, arrivee, carte);
+            }
+
+            default:
+                throw new IllegalStateException("Effet inconnu : " + name());
+        }
+    }
+
+    /**
+     * Applique l'effet puis place la ruse dans la défausse. Le retrait de la
+     * main est fait par {@link CarteTactique#executer}.
+     *
+     * @param vue    interface
+     * @param cmd    commande validée
+     * @param partie partie en cours
+     */
+    public void executer(Vue vue, Commande cmd, Partie partie) {
+        int moi = cmd.getNumeroJoueur();
+        int adversaire = cmd.getJoueur().getNumeroAdversaire();
+        switch (this) {
+            case CHASSEUR_DE_PRIMES:
+                chasserPrimes(vue, cmd.getJoueur(), partie);
+                break;
+            case STRATEGE: {
+                Carte carte = cmd.getBorneActuelle().piocher(moi, cmd.getCarteVisee());
+                cmd.getBorneDest().addCarte(moi, carte);
+                break;
+            }
+            case BANSHEE:
+                partie.defausser(cmd.getBorneActuelle().piocher(adversaire, cmd.getCarteVisee()));
+                break;
+            case TRAITRE: {
+                Carte carte = cmd.getBorneActuelle().piocher(adversaire, cmd.getCarteVisee());
+                cmd.getBorneDest().addCarte(moi, carte);
+                break;
+            }
+            default:
+                throw new IllegalStateException("Effet inconnu : " + name());
+        }
+        partie.defausser(cmd.getCarte());
+    }
+
+    /**
+     * @return le nom affiché de la ruse
+     */
+    @Override
     public String toString() {
         switch (this) {
             case CHASSEUR_DE_PRIMES:
@@ -19,166 +180,74 @@ public enum EffetTactique {
             case TRAITRE:
                 return "Traître";
             default:
-                return "";
+                return name();
         }
     }
 
-    public String getEffetToString() {
-        switch (this) {
-            case CHASSEUR_DE_PRIMES:
-                return "Piochez 3 cartes, prenez 1 carte, reposez les 2 autres.";
-            case STRATEGE:
-                return "Prenez une de vos cartes et changez la de borne.";
-            case BANSHEE:
-                return "Défaussez une carte de l'adversaire.";
-            case TRAITRE:
-                return "Prenez une carte de l'adversaire et placez la sur une de vos bornes.";
-            default:
-                return "";
-        }
-    }
-
-    public boolean estJouable(Commande cmd) {
-        boolean result = false;
-        switch (this) {
-            case STRATEGE: if (!cmd.getCible().getBorneActuelle().isOwned() && cmd.getCible().getBorneActuelle().areYouThere(cmd.getJoueur().getNumero(),cmd.getCible().getCarteVisee()) && !cmd.getCible().getBorneDest().isFull(cmd.getJoueur().getNumero())) {result = true;}
-            case BANSHEE: if (!cmd.getCible().getBorneActuelle().isOwned() && cmd.getCible().getBorneActuelle().areYouThere(cmd.getJoueur().getNumero(),cmd.getCible().getCarteVisee())) {result = true;}
-            case TRAITRE:
-                int index = 0;
-                switch (cmd.getJoueur().getNumero()) {
-                    case 1: index = 2;
-                    case 2: index = 1;
-                }
-                if (!cmd.getCible().getBorneActuelle().isOwned() && cmd.getCible().getBorneActuelle().areYouThere(index,cmd.getCible().getCarteVisee()) && !cmd.getCible().getBorneDest().isFull(cmd.getJoueur().getNumero())) {result = true;}
-            default: result = true;
-            break;
-        }
-        return result;
-    }
-
-    public Cible instructionsSupplementaires(Vue vue, Partie partie, Joueur joueur) {
-        int cible = 0;
-        int borneDeDepart = 0;
-        int carteABouger = 0;
-        int sizeOfSide = 0;
-
-        switch (this) {
-            case CHASSEUR_DE_PRIMES:
-            case STRATEGE:
-                borneDeDepart = saisirNumero(vue,"Entrez le numéro de la borne de départ (1 à 9) : ","borne de départ", 1, 9,n -> !partie.getBorneByID(n).isEmpty(joueur),"Borne vide, choisissez-en une autre.");
-
-                sizeOfSide = partie.getBorneByID(borneDeDepart).getSideSize(joueur);
-                carteABouger = saisirNumero(vue,"Entrez le numéro de la carte à bouger (1 à " + sizeOfSide + ") : ","carte", 1, sizeOfSide,n -> true, "");
-
-                cible = saisirNumero(vue,"Entrez le numéro de la borne où jouer la carte (1 à 9) : ","borne d'arrivée", 1, 9,n -> true, "");
-                break;
-            case BANSHEE:
-                cible = saisirNumero(vue,"Entrez le numéro de la borne où jouer la carte (1 à 9) : ","borne", 1, 9,n -> true, "");
-
-                sizeOfSide = partie.getBorneByID(cible).getSideSize(joueur);
-                carteABouger = saisirNumero(vue,"Entrez le numéro de la carte à défausser (1 à " + sizeOfSide + ") : ","carte", 1, sizeOfSide,n -> true, "");
-                break;
-            case TRAITRE:
-                borneDeDepart = saisirNumero(vue,"Entrez le numéro de la borne de départ (1 à 9) : ","borne de départ", 1, 9,n -> !partie.getBorneByID(n).isEmpty(joueur),"Borne vide, choisissez-en une autre.");
-
-                sizeOfSide = partie.getBorneByID(borneDeDepart).getSideSize(joueur);
-                carteABouger = saisirNumero(vue,"Entrez le numéro de la carte à bouger (1 à " + sizeOfSide + ") : ","carte", 1, sizeOfSide,n -> true, "");
-
-                cible = saisirNumero(vue,"Entrez le numéro de la borne où jouer la carte (1 à 9) : ","borne d'arrivée", 1, 9,n -> true, "");
-                break;
+    /**
+     * Chasseur de primes : le joueur choisit trois fois une pioche, voit les
+     * cartes, en garde une et remet les autres sous leur pioche d'origine. Si
+     * une pioche est vide, l'autre est utilisée.
+     *
+     * @param vue    interface
+     * @param joueur joueur qui pioche
+     * @param partie partie en cours
+     * @throws IllegalStateException si les deux pioches sont vides
+     */
+    private void chasserPrimes(Vue vue, Joueur joueur, Partie partie) {
+        int[] choix = new int[NB_CARTES_CHASSEUR];
+        for (int i = 0; i < NB_CARTES_CHASSEUR; i++) {
+            choix[i] = vue.demanderPioche();
         }
 
-        return new Cible(partie.getBorneByID(borneDeDepart),partie.getBorneByID(cible),partie.getBorneByID(borneDeDepart).getCardBySideAndID(joueur, carteABouger));
-    }
-
-    private int saisirNumero(Vue vue, String invite, String libelle, int min, int max,IntPredicate valide, String messageErreur) {
-        while (true) {
-            int numero = vue.askForInt(invite);
-            if (numero < min || numero > max) {
-                vue.say("Le numéro doit être compris entre " + min + " et " + max + ".");
-                continue;
+        List<Carte> piochees = new ArrayList<>();
+        List<TasDeCartes> origines = new ArrayList<>();
+        for (int i = 0; i < NB_CARTES_CHASSEUR; i++) {
+            TasDeCartes pioche = partie.getPioche(choix[i]);
+            if (pioche.estVide()) {
+                pioche = partie.getPioche(3 - choix[i]);
             }
-            if (!valide.test(numero)) {
-                vue.say(messageErreur);
-                continue;
+            if (pioche.estVide()) {
+                vue.say("Les deux pioches sont vides.");
+                break;
             }
-            if (vue.askForBoolean("Vous avez choisi la " + libelle + " n°" + numero
-                    + ". Confirmez-vous ? (o/n) : ")) {
-                return numero;
+            Carte carte = pioche.piocher();
+            piochees.add(carte);
+            origines.add(pioche);
+            vue.say("Carte " + piochees.size() + " : " + carte);
+        }
+
+        if (piochees.isEmpty()) {
+            throw new IllegalStateException("Chasseur de primes joué avec des pioches vides");
+        }
+
+        int taille = piochees.size();
+        int gardee = vue.demanderNumero("Numéro de la carte à garder (1 à " + taille + ")",
+                "carte", 1, taille, n -> true, "") - 1;
+
+        joueur.ajouterCarteHaut(piochees.get(gardee));
+        for (int i = 0; i < taille; i++) {
+            if (i != gardee) {
+                origines.get(i).ajouterCarteBas(piochees.get(i));
             }
         }
     }
 
-    public void executer(Vue vue,Commande cmd, Partie partie) {
-        switch (this) {
-            case CHASSEUR_DE_PRIMES:
-                Carte c1 = null;
-                int choixPioche1 = saisirNumero(vue, "Choisissez la pioche où piocher la première carte (1 pour clan, 2 pour tactique) : ", "pioche", 1, 2, n -> true, "Mauvais input. Veuillez réessayer");
-                int choixPioche2 = saisirNumero(vue, "Choisissez la pioche où piocher la seconde carte (1 pour clan, 2 pour tactique) : ", "pioche", 1, 2, n -> true, "Mauvais input. Veuillez réessayer");
-                int choixPioche3 = saisirNumero(vue, "Choisissez la pioche où piocher la troisième carte (1 pour clan, 2 pour tactique) : ", "pioche", 1, 2, n -> true, "Mauvais input. Veuillez réessayer");
-                switch (choixPioche1) {
-                    case 1: c1 = partie.getPiocheClan().piocher();
-                    case 2: c1 = partie.getPiocheTactique().piocher();
-                    default:
-                }
-                vue.say(c1.toString() + "\n");
-                Carte c2 = null;
-                switch (choixPioche2) {
-                    case 1: c2 = partie.getPiocheClan().piocher();
-                    case 2: c2 = partie.getPiocheTactique().piocher();
-                }
-                vue.say(c1.toString() + "\n");
-                Carte c3 = null;
-                switch (choixPioche3) {
-                    case 1: c3 = partie.getPiocheClan().piocher();
-                    case 2: c3 = partie.getPiocheTactique().piocher();
-                }
-                vue.say(c3.toString() + "\n");
-                switch (saisirNumero(vue, "Choisissez la carte à garder (1 à 3) : ", "carte", 1, 3, n -> true,"Mauvais input. Veuillez réessayer")) {
-                    case 1:cmd.getJoueur().ajouterCarteHaut(c1);
-                    switch (choixPioche2) {
-                        case 1:partie.getPiocheClan().ajouterCarteBas(c2);
-                        case 2:partie.getPiocheTactique().ajouterCarteBas(c2);
-                    }
-                    switch (choixPioche3) {
-                        case 1:partie.getPiocheClan().ajouterCarteBas(c3);
-                        case 2:partie.getPiocheTactique().ajouterCarteBas(c3);
-                    }
-                    case 2:cmd.getJoueur().ajouterCarteHaut(c2);
-                    switch (choixPioche1) {
-                        case 1:partie.getPiocheClan().ajouterCarteBas(c1);
-                        case 2:partie.getPiocheTactique().ajouterCarteBas(c1);
-                    }
-                    switch (choixPioche3) {
-                        case 1:partie.getPiocheClan().ajouterCarteBas(c3);
-                        case 2:partie.getPiocheTactique().ajouterCarteBas(c3);
-                    }
-                    case 3:cmd.getJoueur().ajouterCarteHaut(c3);
-                    switch (choixPioche2) {
-                        case 1:partie.getPiocheClan().ajouterCarteBas(c2);
-                        case 2:partie.getPiocheTactique().ajouterCarteBas(c2);
-                    }
-                    switch (choixPioche1) {
-                        case 1:partie.getPiocheClan().ajouterCarteBas(c1);
-                        case 2:partie.getPiocheTactique().ajouterCarteBas(c1);
-                    }
-                }
-                partie.getDefausse().ajouterCarteHaut(cmd.getCarte());
-            case STRATEGE:
-                Carte c = cmd.getCible().getBorneActuelle().piocher(cmd.getJoueur().getNumero(), cmd.getCible().getCarteVisee());
-                cmd.getCible().getBorneDest().addCarte(cmd.getJoueur().getNumero(),c);
-                partie.getDefausse().ajouterCarteHaut(cmd.getCarte());
-            case BANSHEE:
-                Carte d = cmd.getCible().getBorneActuelle().piocher(cmd.getJoueur().getNumero(), cmd.getCible().getCarteVisee());
-                partie.getDefausse().ajouterCarteHaut(d);
-                partie.getDefausse().ajouterCarteHaut(cmd.getCarte());
-            case TRAITRE:
-                Carte e = cmd.getCible().getBorneActuelle().piocher(cmd.getJoueur().getNumero(), cmd.getCible().getCarteVisee());
-                cmd.getCible().getBorneDest().addCarte(cmd.getJoueur().getNumero(),e);
-                partie.getDefausse().ajouterCarteHaut(cmd.getCarte());
-        }
+    /**
+     * Affiche la borne et demande quelle carte d'un côté est visée.
+     *
+     * @param vue          interface
+     * @param borne        borne choisie
+     * @param proprietaire numéro du joueur dont on vise la carte
+     * @param action       verbe affiché ("déplacer", "voler"...)
+     * @return la carte choisie
+     */
+    private Carte demanderCarte(Vue vue, Borne borne, int proprietaire, String action) {
+        vue.say("\n" + borne.getBorneToString());
+        int taille = borne.getSideSize(proprietaire);
+        int numero = vue.demanderNumero(
+                "Numéro de la carte à " + action + " du côté J" + proprietaire + " (1 à " + taille + ")",
+                "carte", 1, taille, n -> true, "");
+        return borne.getCardBySideAndID(proprietaire, numero);
     }
-    /*partie.getDefausse().ajouterCarteHaut(cmd.getCible().getBorneDest().getRegleSpeciale());
-        cmd.getCible().getBorneDest().setRegleSpeciale(cmd.getCarte());*/
 }
-

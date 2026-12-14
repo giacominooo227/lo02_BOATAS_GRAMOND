@@ -1,8 +1,19 @@
 package mypack;
 
-import java.util.*;
+/**
+ * Point d'entrée du programme.
+ */
+public class App {
 
-public class App{
-    public void main(){
+    /**
+     * Lance le jeu.
+     * <p>
+     * Tout le déroulement de la partie se trouve dans {@link VueConsole#main(String[])} :
+     * cette méthode ne fait que lui passer la main.
+     *
+     * @param args arguments de la ligne de commande (non utilisés)
+     */
+    public static void main(String[] args) {
+        VueConsole.main(args);
     }
 }

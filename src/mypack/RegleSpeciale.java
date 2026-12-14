@@ -1,25 +1,21 @@
 package mypack;
 
-import java.util.Arrays;
-import java.util.function.IntPredicate;
-
+/**
+ * Les deux modes de combat.
+ */
 public enum RegleSpeciale {
-    COLIN_MAILLARD,COMBAT_DE_BOUE;
+    COLIN_MAILLARD, COMBAT_DE_BOUE;
 
-    private RegleSpeciale() {
+    /**
+     * @return le nombre de cartes par côté imposé par la règle
+     */
+    public int getCapacite() {
+        return this == COMBAT_DE_BOUE ? Borne.CAPACITE_BOUE : Borne.CAPACITE_STANDARD;
     }
 
-    public String toString() {
-        switch (this) {
-            case COLIN_MAILLARD:
-                return "Colin Maillard";
-            case COMBAT_DE_BOUE:
-                return "Combat de boue";
-            default:
-                return "";
-        }
-    }
-
+    /**
+     * @return l'explication de la règle
+     */
     public String getRegleToString() {
         switch (this) {
             case COLIN_MAILLARD:
@@ -27,143 +23,74 @@ public enum RegleSpeciale {
             case COMBAT_DE_BOUE:
                 return "La borne peut accueillir 4 cartes par côté au lieu de 3";
             default:
-                return "";
+                throw new IllegalStateException("Règle inconnue : " + name());
         }
     }
 
+    /**
+     * @param partie partie en cours
+     * @return true s'il reste une borne non revendiquée
+     */
+    public boolean aUnCoupPossible(Partie partie) {
+        return partie.existeBorne(borne -> !borne.isOwned());
+    }
+
+    /**
+     * @param cmd commande à vérifier
+     * @return true si la borne visée existe et n'est pas revendiquée
+     */
     public boolean estJouable(Commande cmd) {
-        boolean result = false;
-        switch (this) {
-            default: result = true;
-            break;
-        }
-        return result;
+        Borne destination = cmd.getBorneDest();
+        return destination != null && !destination.isOwned();
     }
 
+    /**
+     * Demande la borne sur laquelle poser le mode de combat.
+     *
+     * @param vue    interface de saisie
+     * @param partie partie en cours
+     * @param joueur joueur qui joue
+     * @return une cible ne contenant que la destination
+     */
     public Cible instructionsSupplementaires(Vue vue, Partie partie, Joueur joueur) {
-        int cible = 0;
-        int borneDeDepart = 0;
-        int carteABouger = 0;
-        int sizeOfSide = 0;
-
-        switch (this) {
-            default: break;
-        }
-
-        return new Cible(partie.getBorneByID(borneDeDepart),partie.getBorneByID(cible),partie.getBorneByID(borneDeDepart).getCardBySideAndID(joueur, carteABouger));
+        Borne destination = partie.demanderBorne(vue,
+                "Numéro de la borne où poser le mode de combat (1 à 9)",
+                borne -> !borne.isOwned(),
+                "Cette borne est déjà revendiquée.");
+        return new Cible(null, destination, null);
     }
 
-    private int saisirNumero(Vue vue, String invite, String libelle, int min, int max,IntPredicate valide, String messageErreur) {
-        while (true) {
-            int numero = vue.askForInt(invite);
-            if (numero < min || numero > max) {
-                vue.say("Le numéro doit être compris entre " + min + " et " + max + ".");
-                continue;
-            }
-            if (!valide.test(numero)) {
-                vue.say(messageErreur);
-                continue;
-            }
-            if (vue.askForBoolean("Vous avez choisi la " + libelle + " n°" + numero
-                    + ". Confirmez-vous ? (o/n) : ")) {
-                return numero;
-            }
-        }
-    }
-
+    /**
+     * Départage une borne. Colin-Maillard : somme des 3 meilleures valeurs.
+     * Combat de boue : meilleur groupe de 3 cartes parmi 4.
+     *
+     * @param borne borne complète
+     * @return 1 ou 2
+     */
     public int revendiquer(Borne borne) {
         switch (this) {
             case COLIN_MAILLARD:
-                int scoreJ1 = borne.getCardBySideAndID(1, 1).getValeur() + borne.getCardBySideAndID(1, 2).getValeur() + borne.getCardBySideAndID(1, 3).getValeur();
-                int scoreJ2 = borne.getCardBySideAndID(2, 1).getValeur() + borne.getCardBySideAndID(2, 2).getValeur() + borne.getCardBySideAndID(2, 3).getValeur();
-                if (scoreJ1 > scoreJ2) {
-                    return 1;
-                }
-                else if (scoreJ1 < scoreJ2) {
-                    return 2;
-                }
-                else if (scoreJ1 == scoreJ2) {
-                    return -1;
-                }
-            case COMBAT_DE_BOUE: {
-    int maxJ1 = scoreMeilleurTriplet(borne, 1);
-    int maxJ2 = scoreMeilleurTriplet(borne, 2);
-    if (maxJ1 > maxJ2) {
-        return 1;
-    }
-    else if (maxJ1 < maxJ2) {
-        return 2;
-    }
-    else {
-        return -1;
-    }
-}
-            default: break;
+                return borne.designerVainqueur(borne.sommeMeilleuresCartes(1), borne.sommeMeilleuresCartes(2));
+            case COMBAT_DE_BOUE:
+                return borne.designerVainqueur(borne.scoreMeilleurTriplet(1), borne.scoreMeilleurTriplet(2));
+            default:
+                throw new IllegalStateException("Règle inconnue : " + name());
         }
-        return 0;
     }
 
-private static Carte carte(Borne borne, int joueur, int id) {
-    return borne.getCardBySideAndID(joueur, id);
-}
-
-private static boolean checkForSameColor(Borne borne, int joueur, int a, int b, int c) {
-    return carte(borne, joueur, a).getCouleur() == carte(borne, joueur, b).getCouleur()
-        && carte(borne, joueur, a).getCouleur() == carte(borne, joueur, c).getCouleur();
-}
-
-private static boolean checkForSuite(Borne borne, int joueur, int a, int b, int c) {
-    int[] valeurs = {
-        carte(borne, joueur, a).getValeur(),
-        carte(borne, joueur, b).getValeur(),
-        carte(borne, joueur, c).getValeur()
-    };
-    Arrays.sort(valeurs);
-    return valeurs[0] + 1 == valeurs[1] && valeurs[1] + 1 == valeurs[2];
-}
-
-private static int checkForCombination(Borne borne, int joueur, int a, int b, int c) {
-    int v1 = carte(borne, joueur, a).getValeur();
-    int v2 = carte(borne, joueur, b).getValeur();
-    int v3 = carte(borne, joueur, c).getValeur();
-
-    boolean memeCouleur = checkForSameColor(borne, joueur, a, b, c);
-    boolean suite = checkForSuite(borne, joueur, a, b, c);
-    boolean memeValeur = v1 == v2 && v1 == v3;
-
-    if (memeCouleur && suite) {
-        return 400;
+    /**
+     * @return le nom affiché de la règle
+     */
+    @Override
+    public String toString() {
+        switch (this) {
+            case COLIN_MAILLARD:
+                return "Colin-Maillard";
+            case COMBAT_DE_BOUE:
+                return "Combat de boue";
+            default:
+                return name();
+        }
     }
-    else if (memeValeur) {
-        return 300;
-    }
-    else if (memeCouleur) {
-        return 200;
-    }
-    else if (suite) {
-        return 100;
-    }
-    return 0;
 }
 
-private static int scoreTriplet(Borne borne, int joueur, int a, int b, int c) {
-    int somme = carte(borne, joueur, a).getValeur()
-              + carte(borne, joueur, b).getValeur()
-              + carte(borne, joueur, c).getValeur();
-    return somme + checkForCombination(borne, joueur, a, b, c);
-}
-
-private static int scoreMeilleurTriplet(Borne borne, int joueur) {
-    int[][] triplets = {
-        {1, 2, 3},
-        {1, 2, 4},
-        {1, 3, 4},
-        {2, 3, 4}
-    };
-    int max = Integer.MIN_VALUE;
-    for (int[] t : triplets) {
-        max = Math.max(max, scoreTriplet(borne, joueur, t[0], t[1], t[2]));
-    }
-    return max;
-}
-}

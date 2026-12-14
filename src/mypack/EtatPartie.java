@@ -1,9 +1,13 @@
 package mypack;
 
-import java.util.*;
-
+/**
+ * Photographie d'une partie pour la sauvegarde. Reste à concevoir.
+ */
 public class EtatPartie {
-	public EtatPartie() {
-		
-	}
+
+    /**
+     * Construit un état vide.
+     */
+    public EtatPartie() {
+    }
 }

@@ -1,9 +1,14 @@
 package mypack;
 
-import java.util.*;
-
+/**
+ * Photographie d'une borne pour la sauvegarde. Reste à concevoir.
+ */
 public class EtatBorne {
-	public EtatBorne() {
-		
-	}
+
+    /**
+     * Construit un état vide.
+     */
+    public EtatBorne() {
+    }
 }
+

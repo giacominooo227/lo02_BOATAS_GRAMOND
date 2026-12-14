@@ -1,18 +1,89 @@
 package mypack;
 
-import java.util.function.IntPredicate;
-
+/**
+ * Les trois sortes de troupes d'élite, avec leurs valeurs autorisées.
+ */
 public enum TypeTroupe {
     JOKER(1, 9), PORTE_BOUCLIER(1, 3), ESPION(7, 7);
 
-    private final int minValue;
     private final int maxValue;
+    private final int minValue;
 
-    private TypeTroupe(int min, int max) {
+    /**
+     * @param min plus petite valeur autorisée
+     * @param max plus grande valeur autorisée
+     */
+    TypeTroupe(int min, int max) {
         this.minValue = min;
         this.maxValue = max;
     }
 
+    /**
+     * @return le texte décrivant les choix possibles avant la pose
+     */
+    public String getDescription() {
+        String valeurs = minValue == maxValue ? String.valueOf(minValue) : minValue + " à " + maxValue;
+        return "couleur au choix, valeur " + valeurs;
+    }
+
+    /**
+     * @return la plus grande valeur autorisée
+     */
+    public int getMaxValue() {
+        return maxValue;
+    }
+
+    /**
+     * @return la plus petite valeur autorisée
+     */
+    public int getMinValue() {
+        return minValue;
+    }
+
+    /**
+     * @param partie partie en cours
+     * @param joueur joueur qui possède la troupe
+     * @return true si la limite du Joker est respectée et qu'une borne est disponible
+     */
+    public boolean aUnCoupPossible(Partie partie, Joueur joueur) {
+        return respecteLimiteJoker(joueur) && partie.existeBorneOuverte(joueur);
+    }
+
+    /**
+     * @param cmd commande à vérifier
+     * @return true si la borne est disponible et la limite du Joker respectée
+     */
+    public boolean estJouable(Commande cmd) {
+        Borne destination = cmd.getBorneDest();
+        return destination != null
+                && destination.estOuverte(cmd.getNumeroJoueur())
+                && respecteLimiteJoker(cmd.getJoueur());
+    }
+
+    /**
+     * Demande la borne, la couleur et, sauf pour l'Espion, la valeur.
+     *
+     * @param vue    interface de saisie
+     * @param partie partie en cours
+     * @param joueur joueur qui joue
+     * @param moi    carte à configurer
+     * @return une cible ne contenant que la destination
+     */
+    public Cible instructionsSupplementaires(Vue vue, Partie partie, Joueur joueur, TroupeElite moi) {
+        Borne destination = partie.demanderBorneOuverte(vue, joueur);
+        moi.setCouleur(vue.demanderCouleur(moi));
+        if (this != ESPION) {
+            moi.setValeur(vue.demanderValeur(moi));
+        }
+        return new Cible(null, destination, null);
+    }
+
+    /**
+     * Couleur par défaut d'un type. Non utilisée actuellement : la couleur est
+     * choisie par le joueur.
+     *
+     * @return la couleur par défaut
+     */
     public Couleur resoudreCouleur() {
         switch (this) {
             case JOKER:
@@ -22,85 +93,50 @@ public enum TypeTroupe {
             case ESPION:
                 return Couleur.BLEU;
             default:
-                throw new IllegalStateException("Type de troupe inconnu : " + this);
+                throw new IllegalStateException("Type de troupe inconnu : " + name());
         }
     }
 
+    /**
+     * Valide la valeur choisie. L'Espion vaut toujours 7.
+     *
+     * @param valeurChoisie valeur demandée
+     * @return la valeur à appliquer
+     * @throws IllegalArgumentException si la valeur est hors limites
+     */
     public int resoudreValeur(int valeurChoisie) {
+        if (this == ESPION) {
+            return minValue;
+        }
+        if (valeurChoisie < minValue || valeurChoisie > maxValue) {
+            throw new IllegalArgumentException(
+                    this + " accepte une valeur entre " + minValue + " et " + maxValue);
+        }
+        return valeurChoisie;
+    }
+
+    /**
+     * @param joueur joueur concerné
+     * @return false seulement pour un second Joker
+     */
+    private boolean respecteLimiteJoker(Joueur joueur) {
+        return this != JOKER || !joueur.playedJoker();
+    }
+
+    /**
+     * @return le nom affiché du type
+     */
+    @Override
+    public String toString() {
         switch (this) {
             case JOKER:
+                return "Joker";
             case PORTE_BOUCLIER:
-                if (valeurChoisie < minValue || valeurChoisie > maxValue) {
-                    throw new IllegalArgumentException(
-                        this + " accepte une valeur entre " + minValue + " et " + maxValue);
-                }
-                return valeurChoisie;
+                return "Porte-bouclier";
             case ESPION:
-                // Valeur fixe, car min == max
-                return minValue;
+                return "Espion";
             default:
-                throw new IllegalStateException("Type de troupe inconnu : " + this);
-        }
-    }
-    public int getMinValue() {
-        return minValue;
-    }
-
-    public int getMaxValue() {
-        return maxValue;
-    }
-
-    public boolean estJouable(Commande cmd) {
-        boolean result = false;
-        switch (this) {
-            case JOKER: if (!cmd.getJoueur().playedJoker()) {result = true;}
-            default: result = true;
-            break;
-        }
-        return result;
-    }
-
-    public Cible instructionsSupplementaires(Vue vue,Partie partie,Joueur joueur,TroupeElite moi) {
-        int cible = 0;
-        while (true) { 
-            cible = vue.askForInt("Entrez le numéro de la borne où jouer la carte (1 à 9) : ");
-            if (cible < 1 || cible > 9) {
-                vue.say("Le numéro doit être compris entre 1 et 9.");
-                continue;
-            }
-            if (vue.askForBoolean("Vous avez choisi la borne n°" + cible + ". Confirmez-vous ? (o/n) : ")) {
-                break;
-            }
-        }
-        switch (this) {
-            case JOKER:
-                moi.setCouleur(vue.demanderCouleur(moi));
-                moi.setValeur(vue.demanderValeur(moi));
-            case ESPION:
-                moi.setCouleur(vue.demanderCouleur(moi));
-            case PORTE_BOUCLIER:
-                moi.setCouleur(vue.demanderCouleur(moi));
-                moi.setValeur(vue.demanderValeur(moi));
-            default:
-        }
-        return new Cible(null,partie.getBorneByID(cible),null);
-    }
-
-    private int saisirNumero(Vue vue, String invite, String libelle, int min, int max,IntPredicate valide, String messageErreur) {
-        while (true) {
-            int numero = vue.askForInt(invite);
-            if (numero < min || numero > max) {
-                vue.say("Le numéro doit être compris entre " + min + " et " + max + ".");
-                continue;
-            }
-            if (!valide.test(numero)) {
-                vue.say(messageErreur);
-                continue;
-            }
-            if (vue.askForBoolean("Vous avez choisi la " + libelle + " n°" + numero
-                    + ". Confirmez-vous ? (o/n) : ")) {
-                return numero;
-            }
+                return name();
         }
     }
 }

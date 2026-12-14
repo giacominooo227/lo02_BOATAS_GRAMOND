@@ -1,47 +1,127 @@
 package mypack;
 
+import java.util.Objects;
+
+/**
+ * Commande "jouer une carte de sa main".
+ */
 public class CommandeJouerCarte implements Commande {
-	private Joueur joueur;
-    private Carte carteAJouer;
-    private Cible cible;
 
+    private final Carte carteAJouer;
+    private final Cible cible;
+    private final Joueur joueur;
+
+    /**
+     * Construit la commande.
+     *
+     * @param joueur      joueur qui joue
+     * @param carteAJouer carte choisie dans sa main
+     * @param cible       cibles choisies
+     * @throws NullPointerException si un argument est null
+     */
     public CommandeJouerCarte(Joueur joueur, Carte carteAJouer, Cible cible) {
-        this.joueur = joueur;
-        this.carteAJouer = carteAJouer;
-        this.cible = cible;
+        this.joueur = Objects.requireNonNull(joueur, "Commande sans joueur");
+        this.carteAJouer = Objects.requireNonNull(carteAJouer, "Commande sans carte");
+        this.cible = Objects.requireNonNull(cible, "Commande sans cible");
     }
 
-    public Joueur getJoueur() {
-        return joueur;
+    /**
+     * @return la borne de départ, ou null
+     */
+    @Override
+    public Borne getBorneActuelle() {
+        return cible.getBorneActuelle();
     }
 
+    /**
+     * @return la borne de destination, ou null
+     */
+    @Override
+    public Borne getBorneDest() {
+        return cible.getBorneDest();
+    }
+
+    /**
+     * @return la carte jouée
+     */
+    @Override
     public Carte getCarte() {
         return carteAJouer;
     }
 
+    /**
+     * @return la carte visée, ou null
+     */
+    @Override
+    public Carte getCarteVisee() {
+        return cible.getCarteVisee();
+    }
+
+    /**
+     * @return la cible complète
+     */
+    @Override
     public Cible getCible() {
         return cible;
     }
 
-    public Boolean estValide(Partie partie) {
-        boolean result = false;
-        switch (partie.getModeDeJeu()) {
-            case 1:
-                if (!cible.getBorneDest().isFull(joueur.getNumero())) {
-                    result = true;
-                }
-            case 2:
-                if (Math.abs(partie.getJoueurByInt(1).getNbTactiquesJouees() - partie.getJoueurByInt(2).getNbTactiquesJouees()) <= 1 && this.carteAJouer.estJouable(this)) {
-                    result = true;
-            }
-            break;
-            
-        }
-        return result;
+    /**
+     * @return le joueur qui joue
+     */
+    @Override
+    public Joueur getJoueur() {
+        return joueur;
     }
 
-    public void executer(Vue vue,Partie partie) {
-        this.carteAJouer.executer(vue,this,partie);
-        // Implémentez la logique pour exécuter la commande
+    /**
+     * @return le numéro du joueur qui joue
+     */
+    @Override
+    public int getNumeroJoueur() {
+        return joueur.getNumero();
+    }
+
+    /**
+     * Applique les règles du mode de jeu.
+     * <ul>
+     * <li>Mode 1 : pas de carte Tactique, et la carte doit être jouable.</li>
+     * <li>Mode 2 : une carte Tactique est refusée si le joueur a déjà une
+     * Tactique d'avance. Les cartes Clan ne sont pas concernées.</li>
+     * </ul>
+     *
+     * @param partie partie en cours
+     * @return true si la commande est légale
+     * @throws IllegalStateException si le mode de jeu est inconnu
+     */
+    @Override
+    public Boolean estValide(Partie partie) {
+        Objects.requireNonNull(partie, "Partie absente");
+        switch (partie.getModeDeJeu()) {
+            case Partie.MODE_STANDARD:
+                return !carteAJouer.estTactique() && carteAJouer.estJouable(this);
+
+            case Partie.MODE_TACTIQUE:
+                if (carteAJouer.estTactique() && !partie.peutJouerTactique(joueur)) {
+                    return false;
+                }
+                return carteAJouer.estJouable(this);
+
+            default:
+                throw new IllegalStateException("Mode de jeu inconnu : " + partie.getModeDeJeu());
+        }
+    }
+
+    /**
+     * Exécute la carte et, si c'est une Tactique, l'ajoute au compteur du joueur.
+     *
+     * @param vue    interface
+     * @param partie partie en cours
+     */
+    @Override
+    public void executer(Vue vue, Partie partie) {
+        carteAJouer.executer(vue, this, partie);
+        if (carteAJouer.estTactique()) {
+            joueur.enregistrerTactique();
+        }
     }
 }
