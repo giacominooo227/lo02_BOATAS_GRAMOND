@@ -8,7 +8,7 @@ public interface Vue {
     public int demanderPioche();
     public Couleur demanderCouleur(TroupeElite troupeElite);
     public int demanderValeur(TroupeElite troupeElite);
-    public void releverRevendication(Borne borne);
+    public boolean releverRevendication();
     public String askForString(String question);
     public int askForInt(String question);
     public Boolean askForBoolean(String question);

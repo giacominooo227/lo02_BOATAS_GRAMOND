@@ -220,7 +220,18 @@ public class VueConsole implements Vue {
     }
 
     @Override
-    public void releverRevendication(Borne borne) {
+    public boolean releverRevendication() {
+        boolean result = false;
+        for (int i=1;i<=9;i++) {
+            if (this.partie.getBorneByID(i).isOwned()) {
+            this.say("Borne n°"+i+" : Renvendiquée par joueur "+this.partie.getBorneByID(i).getProprietaire().getNumero());
+            }
+            else {this.partie.revendiquerBorne(this, i);}
+        }
+        if (this.partie.verifierFinPartie(this)) {
+            result = true;
+        }
+        return result;
     }
 
     @Override

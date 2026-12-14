@@ -103,10 +103,6 @@ public class Partie {
         return result;
     }
 
-    public void verifierFinPartie() {
-
-    }
-
     //A coder quand le système de sauvegarde sera opérationnel
     /*public EtatPartie getEtatPartie() {
         return new EtatPartie(avecTactiques, modeDeJeu, joueur1, joueur2, listeBornes, piocheClan, piocheTactique, defausse, numeroTour);
@@ -136,8 +132,45 @@ public class Partie {
         return defausse;
     }
 
-    public int revendiquerBorne(int indexBorne) {
-        // Logique pour revendiquer une borne
+    public void revendiquerBorne(Vue vue,int indexBorne) {
+        switch (this.listeBornes.get(indexBorne-1).revendiquer()) {
+            case 1: vue.say("Borne n°"+indexBorne+" : Renvendiquée par joueur 1");
+            case 2: vue.say("Borne n°"+indexBorne+" : Renvendiquée par joueur 2");
+            default: vue.say("Borne n°"+indexBorne+" : Aucun vainqueur");
+        }
+    }
+    
+    public boolean verifierFinPartie(Vue vue) {
+        Borne b1 = null;
+        Borne b2 = null;
+        Borne b3 = null;
+        int bornesJ1 = 0;
+        int bornesJ2 = 0;
+        for (int i=0;i<7;i++) {
+            b1 = this.listeBornes.get(i);
+            b2 = this.listeBornes.get(i+1);
+            b3 = this.listeBornes.get(i+2);
+            if (b1.getProprietaire() == b2.getProprietaire() && b2.getProprietaire() == b3.getProprietaire()) {
+                vue.say("Victoire ! Le joueur "+b1.getProprietaire()+" possède 3 bornes côte à côte !");
+                return true;
+            }
+        }
+        for (int i=0;i<9;i++) {
+            switch (this.listeBornes.get(i).getProprietaire().getNumero()) {
+                case 1:bornesJ1++;
+                case 2:bornesJ2++;
+                default:
+            }
+            if (bornesJ1 >= 5) {
+                vue.say("Victoire ! Le joueur "+1+" possède 5 bornes !");
+                return true;
+            }
+            else if (bornesJ2 >= 5) {
+                vue.say("Victoire ! Le joueur "+1+" possède 5 bornes !");
+                return true;
+            }
+        }
+        return false;
     }
 
     public Borne getBorneByID(int id) {
