@@ -32,4 +32,16 @@ public class CarteTactique extends Carte {
         this.effet.executer(vue,cmd,partie);
         cmd.getJoueur().removeFromDeck(cmd.getCarte());
     }
+
+    public Couleur getCouleur() {
+        return null;
+    }
+
+    public int getValeur() {
+        return 0;
+    }
+
+    public int revendiquer(Borne borne) {
+        return 0;
+    }
 }

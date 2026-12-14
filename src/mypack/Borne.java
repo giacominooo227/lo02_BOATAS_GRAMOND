@@ -121,18 +121,112 @@ public class Borne{
 
     public int revendiquer() {
         if (regleSpeciale != null) {
-            
+            return this.regleSpeciale.revendiquer(this);
         }
         else {
-            //algo de revendication standard
+            int scoreJ1 = this.cartesJ1.get(0).getValeur() + this.cartesJ1.get(1).getValeur() + this.cartesJ1.get(2).getValeur();
+            int scoreJ2 = this.cartesJ2.get(0).getValeur() + this.cartesJ2.get(1).getValeur() + this.cartesJ2.get(2).getValeur();
+
+            scoreJ1 += this.checkForCombination(1);
+            scoreJ2 += this.checkForCombination(2);
+
+            if (scoreJ1 > scoreJ2) {
+                return 1;
+            }
+            else if (scoreJ1 < scoreJ2) {
+                return 2;
+            }
+            else if (scoreJ1 == scoreJ2) {
+                return -1;
+            }
         }
         return 0;
+    }
+
+    public int checkForCombination(int joueur) {
+    List<Carte> cartes = (joueur == 1) ? this.cartesJ1 : this.cartesJ2;
+
+    int v1 = cartes.get(0).getValeur();
+    int v2 = cartes.get(1).getValeur();
+    int v3 = cartes.get(2).getValeur();
+
+    boolean memeCouleur = this.checkForSameColor(joueur);
+    boolean suite = this.checkForSuite(joueur);
+    boolean memeValeur = v1 == v2 && v1 == v3;
+
+    if (memeCouleur && suite) {
+        return 400;
+    }
+    else if (memeValeur) {
+        return 300;
+    }
+    else if (memeCouleur) {
+        return 200;
+    }
+    else if (suite) {
+        return 100;
+    }
+    return 0;
+}
+
+    public boolean checkForSameColor(int joueur) {
+        switch (joueur) {
+            case 1: if (this.cartesJ1.get(0).getCouleur() == this.cartesJ1.get(1).getCouleur() && this.cartesJ1.get(0).getCouleur() == this.cartesJ1.get(2).getCouleur()) {return true;}
+            case 2: if (this.cartesJ2.get(0).getCouleur() == this.cartesJ2.get(1).getCouleur() && this.cartesJ2.get(0).getCouleur() == this.cartesJ2.get(2).getCouleur()) {return true;}
+            default:
+        }
+        return false;
+    }
+
+    public boolean checkForSuite(int joueur) {
+        int v1 = 0;
+        int v2 = 0;
+        int v3 = 0;
+        List<Integer> listeDeValeurs = new ArrayList<>();
+        switch (joueur) {
+            case 1:
+                v1 = this.cartesJ1.get(0).getValeur();
+                v2 = this.cartesJ1.get(1).getValeur();
+                v3 = this.cartesJ1.get(2).getValeur();
+                listeDeValeurs.add(v1);
+                listeDeValeurs.add(v2);
+                listeDeValeurs.add(v3);
+                listeDeValeurs.sort(Comparator.naturalOrder());
+                v1 = listeDeValeurs.get(0);
+                v2 = listeDeValeurs.get(1);
+                v3 = listeDeValeurs.get(2);
+                if (v1 == v2-1 && v1 == v3-2) {return true;}
+                break;
+            case 2: 
+                v1 = this.cartesJ2.get(0).getValeur();
+                v2 = this.cartesJ2.get(1).getValeur();
+                v3 = this.cartesJ2.get(2).getValeur();
+                listeDeValeurs.add(v1);
+                listeDeValeurs.add(v2);
+                listeDeValeurs.add(v3);
+                listeDeValeurs.sort(Comparator.naturalOrder());
+                v1 = listeDeValeurs.get(0);
+                v2 = listeDeValeurs.get(1);
+                v3 = listeDeValeurs.get(2);
+                if (v1 == v2-1 && v1 == v3-2) {return true;}
+                break;
+            default: break;
+        }
+        return false;
     }
 
     public Carte getCardBySideAndID(Joueur joueur,int id) {
         switch (joueur.getNumero()) {
             case 1: if (id > 0 && id <= this.getSideSize(joueur)) {return cartesJ1.get(id - 1);} else {return  null;}
             case 2: if (id > 0 && id <= this.getSideSize(joueur)) {return cartesJ2.get(id - 1);} else {return  null;}
+            default: return null;
+        }
+    }
+
+    public Carte getCardBySideAndID(int joueur,int id) {
+        switch (joueur) {
+            case 1: if (id > 0 && id <= this.cartesJ1.size()) {return cartesJ1.get(id - 1);} else {return  null;}
+            case 2: if (id > 0 && id <= this.cartesJ2.size()) {return cartesJ2.get(id - 1);} else {return  null;}
             default: return null;
         }
     }

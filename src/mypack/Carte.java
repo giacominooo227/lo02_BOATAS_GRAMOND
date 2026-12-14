@@ -15,6 +15,9 @@ public abstract class Carte {
 	public abstract Boolean estTactique();
 	public abstract Boolean estJouable(Commande cmd);
 	public abstract String toString(); 
+	public abstract Couleur getCouleur();
+	public abstract int getValeur();
 	public abstract Cible instructionsSupplementaires(Vue vue,Partie partie,Joueur joueur);
 	public abstract void executer(Vue vue,Commande cmd, Partie partie);
+	public abstract int revendiquer(Borne borne);
 }

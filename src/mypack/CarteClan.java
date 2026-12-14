@@ -1,8 +1,11 @@
 package mypack;
 
+import java.util.Comparator;
+
 public class CarteClan extends Carte{
     protected Couleur couleur;
     protected int valeur;
+    public static final Comparator<CarteClan> PAR_VALEUR = Comparator.comparingInt(c -> c.valeur);
 
     public CarteClan(int id, Couleur couleur, int valeur) {
         super(id);
@@ -50,5 +53,9 @@ public class CarteClan extends Carte{
     public void executer(Vue vue,Commande cmd,Partie partie) {
         cmd.getCible().getBorneDest().addCarte(cmd.getJoueur().getNumero(),cmd.getCarte());
         cmd.getJoueur().removeFromDeck(cmd.getCarte());
+    }
+
+    public int revendiquer(Borne borne) {
+        return 0;
     }
 }

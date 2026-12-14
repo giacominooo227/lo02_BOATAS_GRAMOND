@@ -34,4 +34,8 @@ public class TroupeElite extends CarteClan {
         cmd.getCible().getBorneDest().addCarte(cmd.getJoueur().getNumero(),cmd.getCarte());
         cmd.getJoueur().removeFromDeck(cmd.getCarte());
     }
+
+    public int revendiquer(Borne borne) {
+        return 0;
+    }
 }

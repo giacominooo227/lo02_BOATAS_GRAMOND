@@ -133,9 +133,11 @@ public class Partie {
     }
 
     public void revendiquerBorne(Vue vue,int indexBorne) {
+        if (this.listeBornes.get(indexBorne-1).getSideSize(joueur1) >= this.listeBornes.get(indexBorne-1).getMaxSideCapacity() && this.listeBornes.get(indexBorne-1).getSideSize(joueur2) >= this.listeBornes.get(indexBorne-1).getMaxSideCapacity())
         switch (this.listeBornes.get(indexBorne-1).revendiquer()) {
             case 1: vue.say("Borne n°"+indexBorne+" : Renvendiquée par joueur 1");
             case 2: vue.say("Borne n°"+indexBorne+" : Renvendiquée par joueur 2");
+            case -1: vue.say("Borne n°"+indexBorne+" : Egalité parfaite !");
             default: vue.say("Borne n°"+indexBorne+" : Aucun vainqueur");
         }
     }

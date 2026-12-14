@@ -41,4 +41,16 @@ public class CarteCDB extends Carte {
         cmd.getCible().getBorneDest().setRegleSpeciale(cmd.getCarte());
         cmd.getJoueur().removeFromDeck(cmd.getCarte());
     }
+
+    public Couleur getCouleur() {
+        return null;
+    }
+
+    public int getValeur() {
+        return 0;
+    }
+
+    public int revendiquer(Borne borne) {
+        return this.regleSpeciale.revendiquer(borne);
+    }
 }
