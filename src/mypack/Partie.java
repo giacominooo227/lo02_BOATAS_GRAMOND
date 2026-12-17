@@ -1,27 +1,34 @@
 package mypack;
 
+import java.io.Serializable;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.function.Predicate;
 
 /**
- * Une partie : les joueurs, les bornes, les pioches, la défausse et les règles
- * qui portent sur l'ensemble du plateau.
+ * Une partie de Schotten Totten : les joueurs, les bornes, les pioches, la
+ * défausse et les règles qui portent sur l'ensemble du plateau.
  */
-public class Partie {
+@SuppressWarnings("serial") // les listes déclarées en interface sont des ArrayList/HashMap, sérialisables
+public final class Partie implements Serializable {
 
     public static final int MODE_STANDARD = 1;
     public static final int MODE_TACTIQUE = 2;
     public static final int NB_BORNES = 9;
+    private static final long serialVersionUID = 1L;
 
     private final TasDeCartes defausse;
-    private FabriqueCartes fabrique;
+    private final transient FabriqueCartes fabrique;
     private final Joueur joueur1;
     private final Joueur joueur2;
     private Joueur joueurAFaireJouer;
     private final List<Borne> listeBornes;
-    private int maxDeckSize;
+    private final int maxDeckSize;
     private final int modeDeJeu;
     private int numeroTour;
     private final TasDeCartes piocheClan;
@@ -31,58 +38,94 @@ public class Partie {
      * Prépare une nouvelle partie : crée les joueurs, les cartes, mélange,
      * distribue et installe les neuf bornes. Le joueur 1 commence.
      *
-     * @param avecIa    true si le joueur 2 est une IA
-     * @param modeDeJeu 1 (standard, 6 cartes) ou 2 (Tactique, 7 cartes)
+     * @param typeJoueur1 type d'IA du joueur 1, ou null pour un humain
+     * @param typeJoueur2 type d'IA du joueur 2, ou null pour un humain
+     * @param modeDeJeu   1 (standard, 6 cartes) ou 2 (Tactique, 7 cartes)
      * @throws IllegalArgumentException si le mode est inconnu
      */
-    public Partie(Boolean avecIa, int modeDeJeu) {
-        Objects.requireNonNull(avecIa, "Il faut préciser s'il y a une IA");
+    public Partie(TypeAI typeJoueur1, TypeAI typeJoueur2, int modeDeJeu) {
+        this(modeDeJeu, typeJoueur1, typeJoueur2, true);
+    }
+
+    /**
+     * Recrée une partie à partir d'une sauvegarde. La fabrique fabrique d'abord
+     * toutes les cartes du mode de jeu, puis chaque carte est replacée grâce à
+     * son id : mains, pioches, défausse et bornes. Chaque carte doit être
+     * utilisée exactement une fois, sinon la sauvegarde est refusée.
+     *
+     * @param etat état sauvegardé
+     * @throws IllegalArgumentException si la sauvegarde est incohérente
+     */
+    public Partie(EtatPartie etat) {
+        this(Objects.requireNonNull(etat, "Etat de partie absent").getModeDeJeu(),
+                etat.getTypeIA(1), etat.getTypeIA(2), false);
+
+        Map<Integer, Carte> disponibles = new HashMap<>();
+        int nbCartes = modeDeJeu == MODE_STANDARD ? 54 : 64;
+        for (int id = 1; id <= nbCartes; id++) {
+            disponibles.put(id, fabrique.creerCarte(id));
+        }
+
+        piocheClan.load(etat.getPiocheClan(), disponibles);
+        piocheTactique.load(etat.getPiocheTactique(), disponibles);
+        defausse.load(etat.getDefausse(), disponibles);
+
+        for (int numero = 1; numero <= 2; numero++) {
+            Joueur joueur = getJoueurByInt(numero);
+            joueur.load(etat.getMain(numero), disponibles);
+            joueur.load(etat.getNbTactiquesJouees(numero), etat.getJokerJoue(numero));
+        }
+
+        for (int id = 1; id <= NB_BORNES; id++) {
+            EtatBorne etatBorne = etat.getBorne(id);
+            int proprietaire = etatBorne.getNumeroProprietaire();
+            getBorneByID(id).load(etatBorne, disponibles, proprietaire == 0 ? null : getJoueurByInt(proprietaire));
+        }
+
+        if (!disponibles.isEmpty()) {
+            throw new IllegalArgumentException("Sauvegarde incomplète : cartes manquantes " + disponibles.keySet());
+        }
+        this.joueurAFaireJouer = getJoueurByInt(etat.getNumeroJoueurCourant());
+        this.numeroTour = etat.getNumeroTour();
+    }
+
+    /**
+     * Constructeur commun : crée tout ce qui ne dépend pas d'une sauvegarde.
+     *
+     * @param modeDeJeu  1 ou 2
+     * @param typeJ1     type d'IA du joueur 1 (null = humain)
+     * @param typeJ2     type d'IA du joueur 2 (null = humain)
+     * @param distribuer true pour remplir, mélanger et distribuer les pioches
+     * @throws IllegalArgumentException si le mode est inconnu
+     */
+    private Partie(int modeDeJeu, TypeAI typeJ1, TypeAI typeJ2, boolean distribuer) {
         if (modeDeJeu != MODE_STANDARD && modeDeJeu != MODE_TACTIQUE) {
             throw new IllegalArgumentException("Mode de jeu inconnu : " + modeDeJeu);
         }
-
         this.modeDeJeu = modeDeJeu;
-        this.joueur1 = new Joueur(1, false);
-        this.joueur2 = new Joueur(2, avecIa);
+        this.joueur1 = new Joueur(1, typeJ1);
+        this.joueur2 = new Joueur(2, typeJ2);
         this.joueurAFaireJouer = joueur1;
         this.listeBornes = new ArrayList<>();
         this.piocheClan = new TasDeCartes();
         this.piocheTactique = new TasDeCartes();
         this.defausse = new TasDeCartes();
         this.numeroTour = 0;
-
-        if (modeDeJeu == MODE_STANDARD) {
-            this.fabrique = new FabriqueCartesStandard();
-            this.maxDeckSize = 6;
-            remplirPioche(piocheClan, 1, 54);
-        } else {
-            this.fabrique = new FabriqueCartesTactique();
-            this.maxDeckSize = 7;
-            remplirPioche(piocheClan, 1, 54);
-            remplirPioche(piocheTactique, 55, 64);
-            piocheTactique.melanger();
-        }
-        piocheClan.distribuer(joueur1, joueur2, maxDeckSize);
+        this.fabrique = modeDeJeu == MODE_STANDARD ? new FabriqueCartesStandard() : new FabriqueCartesTactique();
+        this.maxDeckSize = modeDeJeu == MODE_STANDARD ? 6 : 7;
 
         for (int i = 1; i <= NB_BORNES; i++) {
             listeBornes.add(new Borne(i));
         }
+        if (distribuer) {
+            remplirPioche(piocheClan, 1, 54);
+            if (modeDeJeu == MODE_TACTIQUE) {
+                remplirPioche(piocheTactique, 55, 64);
+                piocheTactique.melanger();
+            }
+            piocheClan.distribuer(joueur1, joueur2, maxDeckSize);
+        }
     }
-
-    //Constructeur alternatif pour système de chargement de partie
-    /*public Partie(EtatPartie etat, Vue vue, FabriqueCartes fabrique) {//TODO: définir etat partie
-        this.avecTactiques = etat.getAvecTactiques();
-        this.modeDeJeu = etat.getModeDeJeu();
-        this.joueur1 = etat.getJoueur1();
-        this.joueur2 = etat.getJoueur2();
-        this.fabrique = fabrique;
-        this.listeBornes = etat.getListeBornes();
-        this.piocheClan = etat.getPiocheClan();
-        this.piocheTactique = etat.getPiocheTactique();
-        this.defausse = etat.getDefausse();
-        this.numeroTour = etat.getNumeroTour();
-    }*/
-    //private GestionnaireSauvegarde gestionnaireSauvegarde;
 
     /**
      * @param joueur un joueur de la partie
@@ -105,10 +148,63 @@ public class Partie {
     }
 
     /**
+     * @return les neuf bornes, en lecture seule
+     */
+    public List<Borne> getBornes() {
+        return Collections.unmodifiableList(listeBornes);
+    }
+
+    /**
+     * Cartes de la main d'un joueur qui ont au moins un coup légal, limite des
+     * Tactiques comprise.
+     *
+     * @param joueur joueur concerné
+     * @return les cartes jouables, dans l'ordre de la main
+     */
+    public List<Carte> getCartesJouables(Joueur joueur) {
+        List<Carte> jouables = new ArrayList<>();
+        for (int i = 1; i <= joueur.getTaille(); i++) {
+            Carte carte = joueur.getCarte(i);
+            if (peutJouer(carte, joueur)) {
+                jouables.add(carte);
+            }
+        }
+        return jouables;
+    }
+
+    /**
      * @return la défausse
      */
     public TasDeCartes getDefausse() {
         return defausse;
+    }
+
+    /**
+     * Rappel de qui joue quoi, par exemple
+     * "Joueur 1 : humain - Joueur 2 : IA Aléatoire".
+     *
+     * @return une ligne de texte
+     */
+    public String getDescriptionJoueurs() {
+        return "Joueur 1 : " + joueur1.getDescription() + " - Joueur 2 : " + joueur2.getDescription();
+    }
+
+    /**
+     * Photographie complète de la partie, prête à être sauvegardée.
+     *
+     * @return l'état de la partie
+     */
+    public EtatPartie getEtatPartie() {
+        List<EtatBorne> etatsBornes = new ArrayList<>();
+        for (Borne borne : listeBornes) {
+            etatsBornes.add(borne.save());
+        }
+        return new EtatPartie(modeDeJeu, numeroTour, joueurAFaireJouer.getNumero(),
+                new TypeAI[] {joueur1.getTypeAI(), joueur2.getTypeAI()},
+                Arrays.asList(joueur1.save(), joueur2.save()),
+                new int[] {joueur1.getNbTactiquesJouees(), joueur2.getNbTactiquesJouees()},
+                new boolean[] {joueur1.playedJoker(), joueur2.playedJoker()},
+                piocheClan.save(), piocheTactique.save(), defausse.save(), etatsBornes);
     }
 
     /**
@@ -139,6 +235,13 @@ public class Partie {
      */
     public int getModeDeJeu() {
         return modeDeJeu;
+    }
+
+    /**
+     * @return le nombre de joueurs humains, de 0 (deux IA) à 2
+     */
+    public int getNbHumains() {
+        return (joueur1.getIsAI() ? 0 : 1) + (joueur2.getIsAI() ? 0 : 1);
     }
 
     /**
@@ -295,6 +398,23 @@ public class Partie {
     }
 
     /**
+     * Crée une cible (destination seule) pour chaque borne qui respecte une
+     * condition. Sert aux cartes qui se posent simplement sur une borne.
+     *
+     * @param condition condition que la borne doit respecter
+     * @return la liste des cibles
+     */
+    public List<Cible> genererCiblesBornes(Predicate<Borne> condition) {
+        List<Cible> cibles = new ArrayList<>();
+        for (Borne borne : listeBornes) {
+            if (condition.test(borne)) {
+                cibles.add(new Cible(null, borne, null));
+            }
+        }
+        return cibles;
+    }
+
+    /**
      * Indique si une carte de la main peut être jouée maintenant.
      *
      * @param carte  carte de la main
@@ -316,6 +436,19 @@ public class Partie {
      */
     public boolean peutJouerTactique(Joueur joueur) {
         return joueur.getNbTactiquesJouees() <= getAdversaire(joueur).getNbTactiquesJouees();
+    }
+
+    /**
+     * Fabrique les cartes d'une plage d'identifiants et les met dans une pioche.
+     *
+     * @param pioche  pioche à remplir
+     * @param premier premier identifiant
+     * @param dernier dernier identifiant
+     */
+    private void remplirPioche(TasDeCartes pioche, int premier, int dernier) {
+        for (int id = premier; id <= dernier; id++) {
+            pioche.ajouterCarteHaut(fabrique.creerCarte(id));
+        }
     }
 
     /**
@@ -364,17 +497,5 @@ public class Partie {
         }
         return false;
     }
-
-    /**
-     * Fabrique les cartes d'une plage d'identifiants et les met dans une pioche.
-     *
-     * @param pioche  pioche à remplir
-     * @param premier premier identifiant
-     * @param dernier dernier identifiant
-     */
-    private void remplirPioche(TasDeCartes pioche, int premier, int dernier) {
-        for (int id = premier; id <= dernier; id++) {
-            pioche.ajouterCarteHaut(fabrique.creerCarte(id));
-        }
-    }
 }
+

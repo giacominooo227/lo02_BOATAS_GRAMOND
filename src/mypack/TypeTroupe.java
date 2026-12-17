@@ -1,5 +1,8 @@
 package mypack;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * Les trois sortes de troupes d'élite, avec leurs valeurs autorisées.
  */
@@ -41,15 +44,6 @@ public enum TypeTroupe {
     }
 
     /**
-     * @param partie partie en cours
-     * @param joueur joueur qui possède la troupe
-     * @return true si la limite du Joker est respectée et qu'une borne est disponible
-     */
-    public boolean aUnCoupPossible(Partie partie, Joueur joueur) {
-        return respecteLimiteJoker(joueur) && partie.existeBorneOuverte(joueur);
-    }
-
-    /**
      * @param cmd commande à vérifier
      * @return true si la borne est disponible et la limite du Joker respectée
      */
@@ -58,6 +52,21 @@ public enum TypeTroupe {
         return destination != null
                 && destination.estOuverte(cmd.getNumeroJoueur())
                 && respecteLimiteJoker(cmd.getJoueur());
+    }
+
+    /**
+     * Liste les bornes où la troupe peut être posée. Un second Joker n'a aucune
+     * cible.
+     *
+     * @param partie partie en cours
+     * @param joueur joueur qui jouerait la troupe
+     * @return une cible par borne disponible, ou une liste vide
+     */
+    public List<Cible> genererCibles(Partie partie, Joueur joueur) {
+        if (!respecteLimiteJoker(joueur)) {
+            return new ArrayList<>();
+        }
+        return partie.genererCiblesBornes(borne -> borne.estOuverte(joueur.getNumero()));
     }
 
     /**

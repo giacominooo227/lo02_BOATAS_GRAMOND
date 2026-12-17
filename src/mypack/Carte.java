@@ -1,10 +1,15 @@
 package mypack;
 
+import java.io.Serializable;
+import java.util.List;
+
 /**
- * Classe mère de toutes les cartes du jeu : Clan, Troupe d'élite,
+ * Classe mère de toutes les cartes de Schotten Totten : Clan, Troupe d'élite,
  * mode de combat (CarteCDB) et ruse (CarteTactique).
  */
-public abstract class Carte {
+public abstract class Carte implements Serializable {
+
+    private static final long serialVersionUID = 1L;
 
     protected final int id;
 
@@ -41,6 +46,14 @@ public abstract class Carte {
     }
 
     /**
+     * Nom court de la carte, utilisé pour décrire un coup en une ligne
+     * (par exemple le coup d'une IA).
+     *
+     * @return un nom sans la description de l'effet
+     */
+    public abstract String getNomCourt();
+
+    /**
      * Valeur de la carte.
      *
      * @return la valeur, ou 0 pour les cartes sans valeur
@@ -50,16 +63,19 @@ public abstract class Carte {
     /**
      * Indique s'il existe au moins une façon légale de jouer cette carte maintenant.
      * <p>
-     * Sert à deux choses : refuser le choix d'une carte injouable (sinon la saisie
-     * des cibles tournerait en boucle) et détecter le blocage d'un joueur.
-     * La limite de cartes Tactiques n'est pas vérifiée ici mais dans
-     * {@link Partie#peutJouer(Carte, Joueur)}.
+     * Défini à partir de {@link #genererCibles(Partie, Joueur)}, ce qui garantit
+     * que les deux méthodes ne se contredisent jamais. Sert à refuser le choix
+     * d'une carte injouable (sinon la saisie des cibles tournerait en boucle) et
+     * à détecter le blocage d'un joueur. La limite de cartes Tactiques n'est pas
+     * vérifiée ici mais dans {@link Partie#peutJouer(Carte, Joueur)}.
      *
      * @param partie partie en cours
      * @param joueur joueur qui possède la carte
      * @return true si au moins un coup est possible
      */
-    public abstract boolean aUnCoupPossible(Partie partie, Joueur joueur);
+    public boolean aUnCoupPossible(Partie partie, Joueur joueur) {
+        return !genererCibles(partie, joueur).isEmpty();
+    }
 
     /**
      * Vérifie que la commande précise (carte et cibles choisies) est légale.
@@ -85,6 +101,18 @@ public abstract class Carte {
      * @param partie partie en cours
      */
     public abstract void executer(Vue vue, Commande cmd, Partie partie);
+
+    /**
+     * Liste toutes les cibles légales de cette carte, sans poser de question.
+     * C'est l'équivalent, pour une IA, de {@link #instructionsSupplementaires}.
+     * Pour une troupe d'élite, la couleur et la valeur ne font pas partie de la
+     * cible : l'appelant les choisit ensuite.
+     *
+     * @param partie partie en cours
+     * @param joueur joueur qui jouerait la carte
+     * @return la liste des cibles possibles, vide si la carte est injouable
+     */
+    public abstract List<Cible> genererCibles(Partie partie, Joueur joueur);
 
     /**
      * Demande au joueur les informations nécessaires pour jouer la carte
@@ -124,4 +152,3 @@ public abstract class Carte {
     @Override
     public abstract String toString();
 }
-

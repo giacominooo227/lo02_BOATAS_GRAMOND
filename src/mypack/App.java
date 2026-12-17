@@ -1,7 +1,7 @@
 package mypack;
 
 /**
- * Point d'entrée du programme.
+ * Point d'entrée de Schotten Totten.
  */
 public class App {
 

@@ -1,5 +1,7 @@
 package mypack;
 
+import java.util.List;
+
 /**
  * Les deux modes de combat.
  */
@@ -28,20 +30,23 @@ public enum RegleSpeciale {
     }
 
     /**
-     * @param partie partie en cours
-     * @return true s'il reste une borne non revendiquée
-     */
-    public boolean aUnCoupPossible(Partie partie) {
-        return partie.existeBorne(borne -> !borne.isOwned());
-    }
-
-    /**
      * @param cmd commande à vérifier
      * @return true si la borne visée existe et n'est pas revendiquée
      */
     public boolean estJouable(Commande cmd) {
         Borne destination = cmd.getBorneDest();
         return destination != null && !destination.isOwned();
+    }
+
+    /**
+     * Liste les bornes sur lesquelles le mode de combat peut être posé : toutes
+     * celles qui ne sont pas revendiquées.
+     *
+     * @param partie partie en cours
+     * @return une cible par borne libre
+     */
+    public List<Cible> genererCibles(Partie partie) {
+        return partie.genererCiblesBornes(borne -> !borne.isOwned());
     }
 
     /**
@@ -93,4 +98,3 @@ public enum RegleSpeciale {
         }
     }
 }
-

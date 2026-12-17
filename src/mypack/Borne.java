@@ -1,9 +1,12 @@
 package mypack;
 
+import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
 /**
@@ -14,10 +17,12 @@ import java.util.Objects;
  * La conversion vers les indices des listes (à partir de 0) se fait uniquement
  * à l'intérieur des méthodes d'accès.
  */
-public class Borne {
+@SuppressWarnings("serial") // les listes déclarées en interface sont des ArrayList/HashMap, sérialisables
+public class Borne implements Serializable {
 
     public static final int CAPACITE_BOUE = 4;
     public static final int CAPACITE_STANDARD = 3;
+    private static final long serialVersionUID = 1L;
 
     private static long compteurAjouts = 0;
 
@@ -128,6 +133,19 @@ public class Borne {
      */
     public Carte getRegleSpeciale() {
         return regleSpeciale;
+    }
+
+    /**
+     * Score d'un côté selon la règle de la borne (Colin-Maillard, Combat de boue
+     * ou règle normale). Il faut au moins trois cartes.
+     *
+     * @param joueur numéro du joueur
+     * @return le score
+     * @throws IllegalStateException s'il y a moins de trois cartes
+     */
+    public int getScore(int joueur) {
+        RegleSpeciale regle = regleSpeciale == null ? null : ((CarteCDB) regleSpeciale).getRegleSpeciale();
+        return scoreCartes(coteDe(joueur), regle);
     }
 
     /**
@@ -244,7 +262,7 @@ public class Borne {
      * @param trio exactement trois cartes
      * @return le bonus
      */
-    public int checkForCombination(List<Carte> trio) {
+    public static int checkForCombination(List<Carte> trio) {
         boolean memeCouleur = checkForSameColor(trio);
         boolean suite = checkForSuite(trio);
         boolean memeValeur = trio.get(0).getValeur() == trio.get(1).getValeur()
@@ -268,7 +286,7 @@ public class Borne {
      * @param trio exactement trois cartes
      * @return true pour une couleur
      */
-    public boolean checkForSameColor(List<Carte> trio) {
+    public static boolean checkForSameColor(List<Carte> trio) {
         return trio.get(0).getCouleur() == trio.get(1).getCouleur()
                 && trio.get(0).getCouleur() == trio.get(2).getCouleur();
     }
@@ -279,7 +297,7 @@ public class Borne {
      * @param trio exactement trois cartes
      * @return true pour une suite
      */
-    public boolean checkForSuite(List<Carte> trio) {
+    public static boolean checkForSuite(List<Carte> trio) {
         int[] valeurs = {trio.get(0).getValeur(), trio.get(1).getValeur(), trio.get(2).getValeur()};
         Arrays.sort(valeurs);
         return valeurs[0] + 1 == valeurs[1] && valeurs[1] + 1 == valeurs[2];
@@ -391,6 +409,96 @@ public class Borne {
     }
 
     /**
+     * Rétablit la borne à partir d'une sauvegarde. Les cartes sont prises dans
+     * la réserve par leur id. Le compteur de poses est recalé pour que les
+     * poses suivantes restent postérieures à celles chargées.
+     *
+     * @param etat            état sauvegardé de cette borne
+     * @param cartesParId     réserve des cartes pas encore placées (modifiée)
+     * @param proprietaireSauve joueur propriétaire, ou null si la borne est libre
+     * @throws IllegalArgumentException si l'état est incohérent avec cette borne
+     */
+    public void load(EtatBorne etat, Map<Integer, Carte> cartesParId, Joueur proprietaireSauve) {
+        Objects.requireNonNull(etat, "Etat de borne absent");
+        if (etat.getIdBorne() != idBorne) {
+            throw new IllegalArgumentException("Etat de la borne " + etat.getIdBorne()
+                    + " chargé dans la borne " + idBorne);
+        }
+        int numero = etat.getNumeroProprietaire();
+        if ((numero == 0) != (proprietaireSauve == null)
+                || (proprietaireSauve != null && proprietaireSauve.getNumero() != numero)) {
+            throw new IllegalArgumentException("Propriétaire incohérent pour la borne " + idBorne);
+        }
+
+        this.proprietaire = null;
+        cartesJ1.clear();
+        cartesJ2.clear();
+        if (etat.getIdRegleSpeciale() != 0) {
+            setRegleSpeciale(TasDeCartes.retirerDe(cartesParId, etat.getIdRegleSpeciale()));
+        } else {
+            setRegleSpeciale(null);
+        }
+        chargerCote(1, etat, cartesParId);
+        chargerCote(2, etat, cartesParId);
+
+        this.dernierAjoutJ1 = etat.getDernierAjout(1);
+        this.dernierAjoutJ2 = etat.getDernierAjout(2);
+        compteurAjouts = Math.max(compteurAjouts, Math.max(dernierAjoutJ1, dernierAjoutJ2));
+        this.proprietaire = proprietaireSauve;
+    }
+
+    /**
+     * Charge les cartes d'un côté. Une troupe d'élite retrouve sa couleur et sa
+     * valeur choisies.
+     *
+     * @param joueur      numéro du joueur
+     * @param etat        état sauvegardé
+     * @param cartesParId réserve des cartes pas encore placées (modifiée)
+     * @throws IllegalArgumentException si une carte est invalide pour un côté
+     */
+    private void chargerCote(int joueur, EtatBorne etat, Map<Integer, Carte> cartesParId) {
+        List<Carte> cote = coteDe(joueur);
+        for (int id : etat.getCartes(joueur)) {
+            Carte carte = TasDeCartes.retirerDe(cartesParId, id);
+            if (!(carte instanceof CarteClan)) {
+                throw new IllegalArgumentException("La carte " + id + " ne peut pas être posée sur une borne");
+            }
+            if (carte instanceof TroupeElite) {
+                Couleur couleur = etat.getCouleurElite(id);
+                Integer valeur = etat.getValeurElite(id);
+                if (couleur == null || valeur == null) {
+                    throw new IllegalArgumentException("Troupe d'élite " + id + " sans couleur ou valeur sauvegardée");
+                }
+                ((TroupeElite) carte).restaurer(couleur, valeur);
+            }
+            cote.add(carte);
+        }
+        if (cote.size() > CAPACITE_BOUE) {
+            throw new IllegalArgumentException("Trop de cartes sur la borne " + idBorne);
+        }
+    }
+
+    /**
+     * Ids des cartes d'un côté, avec la couleur et la valeur des troupes d'élite.
+     *
+     * @param cote    cartes du côté
+     * @param couleurs table remplie avec les couleurs des troupes d'élite
+     * @param valeurs  table remplie avec les valeurs des troupes d'élite
+     * @return les ids dans l'ordre de pose
+     */
+    private List<Integer> idsDe(List<Carte> cote, Map<Integer, Couleur> couleurs, Map<Integer, Integer> valeurs) {
+        List<Integer> ids = new ArrayList<>();
+        for (Carte carte : cote) {
+            ids.add(carte.getId());
+            if (carte instanceof TroupeElite) {
+                couleurs.put(carte.getId(), carte.getCouleur());
+                valeurs.put(carte.getId(), carte.getValeur());
+            }
+        }
+        return ids;
+    }
+
+    /**
      * Indique si une ruse peut retirer cette carte précise.
      *
      * @param joueur propriétaire de la carte
@@ -439,6 +547,63 @@ public class Borne {
     }
 
     /**
+     * Photographie la borne pour la sauvegarde : ids des cartes dans l'ordre,
+     * règle spéciale, propriétaire, moments de pose, et couleur et valeur des
+     * troupes d'élite posées.
+     *
+     * @return l'état de la borne
+     */
+    public EtatBorne save() {
+        Map<Integer, Couleur> couleurs = new HashMap<>();
+        Map<Integer, Integer> valeurs = new HashMap<>();
+        List<Integer> idsJ1 = idsDe(cartesJ1, couleurs, valeurs);
+        List<Integer> idsJ2 = idsDe(cartesJ2, couleurs, valeurs);
+        int idRegle = regleSpeciale == null ? 0 : regleSpeciale.getId();
+        return new EtatBorne(idBorne, idsJ1, idsJ2, idRegle, getNumeroProprietaire(),
+                dernierAjoutJ1, dernierAjoutJ2, couleurs, valeurs);
+    }
+
+    /**
+     * Score d'une liste de cartes selon une règle. Colin-Maillard : somme des
+     * trois plus fortes valeurs. Sinon : meilleur groupe de trois cartes.
+     * Sert aussi aux simulations de l'IA.
+     *
+     * @param cartes au moins trois cartes
+     * @param regle  règle spéciale, ou null pour la règle normale
+     * @return le score
+     * @throws IllegalStateException s'il y a moins de trois cartes
+     */
+    public static int scoreCartes(List<Carte> cartes, RegleSpeciale regle) {
+        if (regle == RegleSpeciale.COLIN_MAILLARD) {
+            return sommeMeilleuresCartes(cartes);
+        }
+        return scoreMeilleurTriplet(cartes);
+    }
+
+    /**
+     * Meilleur score d'un groupe de trois cartes parmi une liste de trois ou
+     * quatre cartes.
+     *
+     * @param cartes au moins trois cartes
+     * @return le meilleur score (bonus + somme)
+     * @throws IllegalStateException s'il y a moins de trois cartes
+     */
+    public static int scoreMeilleurTriplet(List<Carte> cartes) {
+        if (cartes.size() < 3) {
+            throw new IllegalStateException("Il faut au moins 3 cartes pour compter");
+        }
+        int max = 0;
+        for (int a = 0; a < cartes.size(); a++) {
+            for (int b = a + 1; b < cartes.size(); b++) {
+                for (int c = b + 1; c < cartes.size(); c++) {
+                    max = Math.max(max, scoreTriplet(Arrays.asList(cartes.get(a), cartes.get(b), cartes.get(c))));
+                }
+            }
+        }
+        return max;
+    }
+
+    /**
      * Score du meilleur groupe de trois cartes d'un côté. Avec trois cartes il
      * n'y en a qu'un ; avec quatre (Combat de boue) on teste les quatre.
      *
@@ -447,19 +612,7 @@ public class Borne {
      * @throws IllegalStateException s'il y a moins de trois cartes
      */
     public int scoreMeilleurTriplet(int joueur) {
-        List<Carte> cote = coteDe(joueur);
-        if (cote.size() < 3) {
-            throw new IllegalStateException("Borne " + idBorne + " : il faut au moins 3 cartes pour compter");
-        }
-        int max = 0;
-        for (int a = 0; a < cote.size(); a++) {
-            for (int b = a + 1; b < cote.size(); b++) {
-                for (int c = b + 1; c < cote.size(); c++) {
-                    max = Math.max(max, scoreTriplet(Arrays.asList(cote.get(a), cote.get(b), cote.get(c))));
-                }
-            }
-        }
-        return max;
+        return scoreMeilleurTriplet(coteDe(joueur));
     }
 
     /**
@@ -468,9 +621,28 @@ public class Borne {
      * @param trio exactement trois cartes
      * @return somme des valeurs plus bonus de combinaison
      */
-    private int scoreTriplet(List<Carte> trio) {
+    private static int scoreTriplet(List<Carte> trio) {
         int somme = trio.get(0).getValeur() + trio.get(1).getValeur() + trio.get(2).getValeur();
         return somme + checkForCombination(trio);
+    }
+
+    /**
+     * Somme des trois plus fortes valeurs d'une liste de cartes.
+     *
+     * @param cartes au moins trois cartes
+     * @return la somme
+     * @throws IllegalStateException s'il y a moins de trois cartes
+     */
+    public static int sommeMeilleuresCartes(List<Carte> cartes) {
+        if (cartes.size() < 3) {
+            throw new IllegalStateException("Il faut au moins 3 cartes pour compter");
+        }
+        List<Integer> valeurs = new ArrayList<>();
+        for (Carte carte : cartes) {
+            valeurs.add(carte.getValeur());
+        }
+        valeurs.sort(Collections.reverseOrder());
+        return valeurs.get(0) + valeurs.get(1) + valeurs.get(2);
     }
 
     /**
@@ -482,14 +654,6 @@ public class Borne {
      * @throws IllegalStateException s'il y a moins de trois cartes
      */
     public int sommeMeilleuresCartes(int joueur) {
-        List<Integer> valeurs = new ArrayList<>();
-        for (Carte carte : coteDe(joueur)) {
-            valeurs.add(carte.getValeur());
-        }
-        if (valeurs.size() < 3) {
-            throw new IllegalStateException("Borne " + idBorne + " : il faut au moins 3 cartes pour compter");
-        }
-        valeurs.sort(Collections.reverseOrder());
-        return valeurs.get(0) + valeurs.get(1) + valeurs.get(2);
+        return sommeMeilleuresCartes(coteDe(joueur));
     }
 }

@@ -1,5 +1,6 @@
 package mypack;
 
+import java.util.List;
 import java.util.Objects;
 
 /**
@@ -7,6 +8,8 @@ import java.util.Objects;
  * borne et en modifie la règle. Une seule règle par borne.
  */
 public class CarteCDB extends Carte {
+
+    private static final long serialVersionUID = 1L;
 
     private final RegleSpeciale regleSpeciale;
 
@@ -33,6 +36,14 @@ public class CarteCDB extends Carte {
     }
 
     /**
+     * @return le nom de la règle, sans son explication
+     */
+    @Override
+    public String getNomCourt() {
+        return regleSpeciale.toString();
+    }
+
+    /**
      * Règle apportée par la carte.
      *
      * @return la règle spéciale
@@ -49,18 +60,6 @@ public class CarteCDB extends Carte {
     @Override
     public int getValeur() {
         return 0;
-    }
-
-    /**
-     * Jouable tant qu'il reste une borne non revendiquée.
-     *
-     * @param partie partie en cours
-     * @param joueur joueur qui possède la carte
-     * @return true si au moins un coup est possible
-     */
-    @Override
-    public boolean aUnCoupPossible(Partie partie, Joueur joueur) {
-        return regleSpeciale.aUnCoupPossible(partie);
     }
 
     /**
@@ -101,6 +100,18 @@ public class CarteCDB extends Carte {
         }
         borne.setRegleSpeciale(cmd.getCarte());
         cmd.getJoueur().removeFromDeck(cmd.getCarte());
+    }
+
+    /**
+     * Délègue à la règle : toute borne non revendiquée convient.
+     *
+     * @param partie partie en cours
+     * @param joueur joueur qui jouerait la carte
+     * @return une cible par borne libre
+     */
+    @Override
+    public List<Cible> genererCibles(Partie partie, Joueur joueur) {
+        return regleSpeciale.genererCibles(partie);
     }
 
     /**

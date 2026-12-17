@@ -30,27 +30,72 @@ public enum EffetTactique {
     }
 
     /**
-     * Indique si l'effet a au moins une cible légale.
+     * Liste toutes les cibles légales de l'effet, sans poser de question.
+     * Le Chasseur de primes n'a qu'une cible vide (et seulement si une pioche
+     * n'est pas vide). Le Stratège déplace une de vos cartes vers une autre
+     * borne ; la Banshee et le Traître visent une carte adverse.
      *
      * @param partie partie en cours
-     * @param joueur joueur qui possède la ruse
-     * @return true si la ruse peut être jouée
+     * @param joueur joueur qui jouerait la ruse
+     * @return la liste des cibles légales, vide si la ruse est injouable
      */
-    public boolean aUnCoupPossible(Partie partie, Joueur joueur) {
+    public List<Cible> genererCibles(Partie partie, Joueur joueur) {
+        int moi = joueur.getNumero();
         int adversaire = joueur.getNumeroAdversaire();
+        List<Cible> cibles = new ArrayList<>();
+
         switch (this) {
             case CHASSEUR_DE_PRIMES:
-                return !partie.getPiocheClan().estVide() || !partie.getPiocheTactique().estVide();
+                if (!partie.getPiocheClan().estVide() || !partie.getPiocheTactique().estVide()) {
+                    cibles.add(new Cible(null, null, null));
+                }
+                break;
+
             case STRATEGE:
-                return partie.existeBorne(borne -> partie.estDepartStratege(borne, joueur));
+                for (Borne depart : partie.getBornes()) {
+                    if (!depart.estRetirable(moi)) {
+                        continue;
+                    }
+                    for (Carte carte : depart.getCartes(moi)) {
+                        for (Borne arrivee : partie.getBornes()) {
+                            if (arrivee != depart && arrivee.estOuverte(moi)) {
+                                cibles.add(new Cible(depart, arrivee, carte));
+                            }
+                        }
+                    }
+                }
+                break;
+
             case BANSHEE:
-                return partie.existeBorne(borne -> borne.estRetirable(adversaire));
+                for (Borne depart : partie.getBornes()) {
+                    if (!depart.estRetirable(adversaire)) {
+                        continue;
+                    }
+                    for (Carte carte : depart.getCartes(adversaire)) {
+                        cibles.add(new Cible(depart, null, carte));
+                    }
+                }
+                break;
+
             case TRAITRE:
-                return partie.existeBorne(borne -> borne.estRetirable(adversaire))
-                        && partie.existeBorneOuverte(joueur);
+                for (Borne depart : partie.getBornes()) {
+                    if (!depart.estRetirable(adversaire)) {
+                        continue;
+                    }
+                    for (Carte carte : depart.getCartes(adversaire)) {
+                        for (Borne arrivee : partie.getBornes()) {
+                            if (arrivee.estOuverte(moi)) {
+                                cibles.add(new Cible(depart, arrivee, carte));
+                            }
+                        }
+                    }
+                }
+                break;
+
             default:
                 throw new IllegalStateException("Effet inconnu : " + name());
         }
+        return cibles;
     }
 
     /**
@@ -188,6 +233,9 @@ public enum EffetTactique {
      * Chasseur de primes : le joueur choisit trois fois une pioche, voit les
      * cartes, en garde une et remet les autres sous leur pioche d'origine. Si
      * une pioche est vide, l'autre est utilisée.
+     * <p>
+     * Si le joueur est une IA, ses choix viennent de son {@link TypeAI} et rien
+     * n'est affiché : l'adversaire ne doit pas voir les cartes piochées.
      *
      * @param vue    interface
      * @param joueur joueur qui pioche
@@ -195,9 +243,11 @@ public enum EffetTactique {
      * @throws IllegalStateException si les deux pioches sont vides
      */
     private void chasserPrimes(Vue vue, Joueur joueur, Partie partie) {
+        boolean ia = joueur.getIsAI();
+
         int[] choix = new int[NB_CARTES_CHASSEUR];
         for (int i = 0; i < NB_CARTES_CHASSEUR; i++) {
-            choix[i] = vue.demanderPioche();
+            choix[i] = ia ? joueur.getTypeAI().choisirPioche(partie, joueur) : vue.demanderPioche();
         }
 
         List<Carte> piochees = new ArrayList<>();
@@ -208,13 +258,17 @@ public enum EffetTactique {
                 pioche = partie.getPioche(3 - choix[i]);
             }
             if (pioche.estVide()) {
-                vue.say("Les deux pioches sont vides.");
+                if (!ia) {
+                    vue.say("Les deux pioches sont vides.");
+                }
                 break;
             }
             Carte carte = pioche.piocher();
             piochees.add(carte);
             origines.add(pioche);
-            vue.say("Carte " + piochees.size() + " : " + carte);
+            if (!ia) {
+                vue.say("Carte " + piochees.size() + " : " + carte);
+            }
         }
 
         if (piochees.isEmpty()) {
@@ -222,8 +276,14 @@ public enum EffetTactique {
         }
 
         int taille = piochees.size();
-        int gardee = vue.demanderNumero("Numéro de la carte à garder (1 à " + taille + ")",
-                "carte", 1, taille, n -> true, "") - 1;
+        int numeroGarde;
+        if (ia) {
+            numeroGarde = joueur.getTypeAI().choisirCarteAGarder(partie, joueur, piochees);
+        } else {
+            numeroGarde = vue.demanderNumero("Numéro de la carte à garder (1 à " + taille + ")",
+                    "carte", 1, taille, n -> true, "");
+        }
+        int gardee = numeroGarde - 1;
 
         joueur.ajouterCarteHaut(piochees.get(gardee));
         for (int i = 0; i < taille; i++) {

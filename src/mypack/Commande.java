@@ -32,6 +32,14 @@ public interface Commande {
     Cible getCible();
 
     /**
+     * Description du coup en une ligne, par exemple "Rouge 7 vers la borne 3".
+     * À appeler avant l'exécution : après, les cartes ont changé de place.
+     *
+     * @return le texte du coup
+     */
+    String getDescription();
+
+    /**
      * @return le joueur qui joue
      */
     Joueur getJoueur();

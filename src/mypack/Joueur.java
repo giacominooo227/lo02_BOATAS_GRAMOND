@@ -1,28 +1,30 @@
 package mypack;
 
 /**
- * Un joueur. Sa main est le tas de cartes dont il hérite.
+ * Un joueur, humain ou IA. Sa main est le tas de cartes dont il hérite.
  */
 public class Joueur extends TasDeCartes {
 
-    private final boolean isAI;
+    private static final long serialVersionUID = 1L;
+
     private int nbTactiquesJouees;
     private final int numero;
     private boolean playedJoker;
+    private final TypeAI typeAI;
 
     /**
      * Construit un joueur avec une main vide.
      *
      * @param numero 1 ou 2
-     * @param isAI   true pour un joueur contrôlé par la machine (pas encore géré)
+     * @param typeAI type d'IA qui joue à sa place, ou null pour un humain
      * @throws IllegalArgumentException si le numéro est invalide
      */
-    public Joueur(int numero, boolean isAI) {
+    public Joueur(int numero, TypeAI typeAI) {
         if (numero != 1 && numero != 2) {
             throw new IllegalArgumentException("Numéro de joueur invalide : " + numero);
         }
         this.numero = numero;
-        this.isAI = isAI;
+        this.typeAI = typeAI;
         this.nbTactiquesJouees = 0;
         this.playedJoker = false;
     }
@@ -53,10 +55,19 @@ public class Joueur extends TasDeCartes {
     }
 
     /**
+     * Qui joue ce joueur : "humain" ou "IA Aléatoire", "IA Maître (expérimental)".
+     *
+     * @return un texte court
+     */
+    public String getDescription() {
+        return typeAI == null ? "humain" : "IA " + typeAI.getLibelle();
+    }
+
+    /**
      * @return true pour une IA
      */
     public boolean getIsAI() {
-        return isAI;
+        return typeAI != null;
     }
 
     /**
@@ -81,6 +92,13 @@ public class Joueur extends TasDeCartes {
     }
 
     /**
+     * @return le type d'IA, ou null pour un humain
+     */
+    public TypeAI getTypeAI() {
+        return typeAI;
+    }
+
+    /**
      * Note que ce joueur a utilisé son Joker.
      *
      * @throws IllegalStateException si c'était déjà le cas
@@ -97,6 +115,37 @@ public class Joueur extends TasDeCartes {
      */
     public void enregistrerTactique() {
         nbTactiquesJouees++;
+    }
+
+    /**
+     * Demande à l'IA de ce joueur de choisir son coup. La commande renvoyée est
+     * légale mais pas encore exécutée.
+     *
+     * @param partie partie en cours
+     * @return la commande choisie
+     * @throws IllegalStateException si le joueur est humain ou ne peut rien jouer
+     */
+    public Commande genererCommande(Partie partie) {
+        if (typeAI == null) {
+            throw new IllegalStateException("Le " + this + " est humain : pas de commande automatique");
+        }
+        return typeAI.genererCommande(partie, this);
+    }
+
+    /**
+     * Rétablit les compteurs du joueur lors du chargement d'une sauvegarde.
+     * (La main se charge avec {@link TasDeCartes#load(java.util.List, java.util.Map)}.)
+     *
+     * @param nbTactiques nombre de Tactiques déjà jouées
+     * @param jokerJoue   true si le Joker a déjà été joué
+     * @throws IllegalArgumentException si le nombre est négatif
+     */
+    public void load(int nbTactiques, boolean jokerJoue) {
+        if (nbTactiques < 0) {
+            throw new IllegalArgumentException("Nombre de Tactiques négatif : " + nbTactiques);
+        }
+        this.nbTactiquesJouees = nbTactiques;
+        this.playedJoker = jokerJoue;
     }
 
     /**
@@ -126,3 +175,4 @@ public class Joueur extends TasDeCartes {
         return "joueur " + numero;
     }
 }
+

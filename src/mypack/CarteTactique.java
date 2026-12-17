@@ -1,5 +1,6 @@
 package mypack;
 
+import java.util.List;
 import java.util.Objects;
 
 /**
@@ -7,6 +8,8 @@ import java.util.Objects;
  * puis défausse.
  */
 public class CarteTactique extends Carte {
+
+    private static final long serialVersionUID = 1L;
 
     private final EffetTactique effet;
 
@@ -42,6 +45,14 @@ public class CarteTactique extends Carte {
     }
 
     /**
+     * @return le nom de la ruse, sans son explication
+     */
+    @Override
+    public String getNomCourt() {
+        return effet.toString();
+    }
+
+    /**
      * Cette carte n'a pas de valeur.
      *
      * @return 0
@@ -49,18 +60,6 @@ public class CarteTactique extends Carte {
     @Override
     public int getValeur() {
         return 0;
-    }
-
-    /**
-     * Dépend de l'effet : il faut par exemple une carte adverse pour la Banshee.
-     *
-     * @param partie partie en cours
-     * @param joueur joueur qui possède la carte
-     * @return true si au moins un coup est possible
-     */
-    @Override
-    public boolean aUnCoupPossible(Partie partie, Joueur joueur) {
-        return effet.aUnCoupPossible(partie, joueur);
     }
 
     /**
@@ -95,6 +94,18 @@ public class CarteTactique extends Carte {
     public void executer(Vue vue, Commande cmd, Partie partie) {
         effet.executer(vue, cmd, partie);
         cmd.getJoueur().removeFromDeck(cmd.getCarte());
+    }
+
+    /**
+     * Délègue à l'effet, qui connaît ses propres cibles.
+     *
+     * @param partie partie en cours
+     * @param joueur joueur qui jouerait la ruse
+     * @return la liste des cibles légales
+     */
+    @Override
+    public List<Cible> genererCibles(Partie partie, Joueur joueur) {
+        return effet.genererCibles(partie, joueur);
     }
 
     /**

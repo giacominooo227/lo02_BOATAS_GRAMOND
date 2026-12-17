@@ -66,6 +66,26 @@ public class CommandeJouerCarte implements Commande {
     }
 
     /**
+     * Décrit le coup en une ligne : la carte jouée, puis la carte visée et sa
+     * borne, puis la borne de destination.
+     * Exemples : "Rouge 7 vers la borne 3", "Banshee sur Bleu 3 (borne 4)".
+     *
+     * @return le texte du coup
+     */
+    @Override
+    public String getDescription() {
+        String description = carteAJouer.getNomCourt();
+        if (cible.getCarteVisee() != null) {
+            description += " sur " + cible.getCarteVisee().getNomCourt()
+                    + " (borne " + cible.getBorneActuelle().getIdBorne() + ")";
+        }
+        if (cible.getBorneDest() != null) {
+            description += " vers la borne " + cible.getBorneDest().getIdBorne();
+        }
+        return description;
+    }
+
+    /**
      * @return le joueur qui joue
      */
     @Override

@@ -1,5 +1,6 @@
 package mypack;
 
+import java.util.List;
 import java.util.Objects;
 
 /**
@@ -7,6 +8,8 @@ import java.util.Objects;
  * comme une carte Clan après avoir choisi sa couleur et éventuellement sa valeur.
  */
 public class TroupeElite extends CarteClan {
+
+    private static final long serialVersionUID = 1L;
 
     private boolean resolue;
     private final TypeTroupe type;
@@ -24,6 +27,17 @@ public class TroupeElite extends CarteClan {
         super(id, couleur, valeur);
         this.type = Objects.requireNonNull(type, "Le type d'une troupe d'élite est obligatoire");
         this.resolue = false;
+    }
+
+    /**
+     * Nom court avec la couleur et la valeur actuelles, par exemple
+     * "Joker (Rouge 5)".
+     *
+     * @return le nom court
+     */
+    @Override
+    public String getNomCourt() {
+        return type + " (" + couleur + " " + valeur + ")";
     }
 
     /**
@@ -56,18 +70,6 @@ public class TroupeElite extends CarteClan {
      */
     public void setValeur(int toSet) {
         this.valeur = type.resoudreValeur(toSet);
-    }
-
-    /**
-     * Dépend du type : le Joker est limité à un par joueur.
-     *
-     * @param partie partie en cours
-     * @param joueur joueur qui possède la carte
-     * @return true si au moins un coup est possible
-     */
-    @Override
-    public boolean aUnCoupPossible(Partie partie, Joueur joueur) {
-        return type.aUnCoupPossible(partie, joueur);
     }
 
     /**
@@ -109,6 +111,18 @@ public class TroupeElite extends CarteClan {
     }
 
     /**
+     * Délègue au type, qui connaît la limite du Joker.
+     *
+     * @param partie partie en cours
+     * @param joueur joueur qui jouerait la carte
+     * @return une cible par borne disponible, ou rien si le Joker est déjà joué
+     */
+    @Override
+    public List<Cible> genererCibles(Partie partie, Joueur joueur) {
+        return type.genererCibles(partie, joueur);
+    }
+
+    /**
      * Délègue au type la saisie de la borne, de la couleur et de la valeur.
      *
      * @param vue    interface de saisie
@@ -119,6 +133,19 @@ public class TroupeElite extends CarteClan {
     @Override
     public Cible instructionsSupplementaires(Vue vue, Partie partie, Joueur joueur) {
         return type.instructionsSupplementaires(vue, partie, joueur, this);
+    }
+
+    /**
+     * Rétablit une troupe déjà posée lors du chargement d'une sauvegarde.
+     *
+     * @param couleurSauvee couleur choisie à la pose
+     * @param valeurSauvee  valeur choisie à la pose
+     * @throws IllegalArgumentException si la couleur ou la valeur est invalide
+     */
+    public void restaurer(Couleur couleurSauvee, int valeurSauvee) {
+        setCouleur(couleurSauvee);
+        setValeur(valeurSauvee);
+        resolue = true;
     }
 
     /**

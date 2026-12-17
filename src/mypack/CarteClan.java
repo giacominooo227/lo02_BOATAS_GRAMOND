@@ -1,6 +1,7 @@
 package mypack;
 
 import java.util.Comparator;
+import java.util.List;
 import java.util.Objects;
 
 /**
@@ -10,6 +11,7 @@ import java.util.Objects;
 public class CarteClan extends Carte {
 
     public static final Comparator<CarteClan> PAR_VALEUR = Comparator.comparingInt(c -> c.valeur);
+    private static final long serialVersionUID = 1L;
 
     protected Couleur couleur;
     protected int valeur;
@@ -44,6 +46,14 @@ public class CarteClan extends Carte {
     }
 
     /**
+     * @return le même texte que {@link #toString()}, par exemple "Rouge 7"
+     */
+    @Override
+    public String getNomCourt() {
+        return toString();
+    }
+
+    /**
      * Valeur de la carte.
      *
      * @return la valeur
@@ -51,19 +61,6 @@ public class CarteClan extends Carte {
     @Override
     public int getValeur() {
         return valeur;
-    }
-
-    /**
-     * Une carte Clan peut être jouée s'il reste une borne libre et non pleine
-     * du côté du joueur.
-     *
-     * @param partie partie en cours
-     * @param joueur joueur qui possède la carte
-     * @return true si au moins une borne est disponible
-     */
-    @Override
-    public boolean aUnCoupPossible(Partie partie, Joueur joueur) {
-        return partie.existeBorneOuverte(joueur);
     }
 
     /**
@@ -100,6 +97,18 @@ public class CarteClan extends Carte {
     public void executer(Vue vue, Commande cmd, Partie partie) {
         cmd.getBorneDest().addCarte(cmd.getNumeroJoueur(), cmd.getCarte());
         cmd.getJoueur().removeFromDeck(cmd.getCarte());
+    }
+
+    /**
+     * Une carte Clan peut aller sur toute borne libre et non pleine de son côté.
+     *
+     * @param partie partie en cours
+     * @param joueur joueur qui jouerait la carte
+     * @return une cible par borne disponible
+     */
+    @Override
+    public List<Cible> genererCibles(Partie partie, Joueur joueur) {
+        return partie.genererCiblesBornes(borne -> borne.estOuverte(joueur.getNumero()));
     }
 
     /**

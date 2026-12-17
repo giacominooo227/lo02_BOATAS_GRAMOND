@@ -102,4 +102,3 @@ public interface Vue {
      */
     void say(String message);
 }
-
