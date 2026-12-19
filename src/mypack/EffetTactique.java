@@ -7,9 +7,10 @@ import java.util.List;
  * Les quatre ruses et leurs effets.
  */
 public enum EffetTactique {
-    CHASSEUR_DE_PRIMES, STRATEGE, BANSHEE, TRAITRE;
+    CHASSEUR_DE_PRIMES, STRATEGE, BANSHEE, TRAITRE, SHAMAN;
 
-    private static final int NB_CARTES_CHASSEUR = 3;
+    private static final int NB_CARTES_CHASSEUR = 3; 
+    private static final int NB_CARTES_SHAMAN = 3;
 
     /**
      * @return l'explication de l'effet
@@ -24,6 +25,8 @@ public enum EffetTactique {
                 return "Défaussez une carte de l'adversaire.";
             case TRAITRE:
                 return "Prenez une carte de l'adversaire et placez-la sur une de vos bornes.";
+            case SHAMAN:
+                return "Piochez 3 cartes dans la défausse, prenez 1 carte, reposez les 2 autres.";
             default:
                 throw new IllegalStateException("Effet inconnu : " + name());
         }
@@ -91,6 +94,11 @@ public enum EffetTactique {
                     }
                 }
                 break;
+            case SHAMAN:
+                if (!partie.getDefausse().estVide()) {
+                    cibles.add(new Cible(null, null, null));
+                }
+                break;
 
             default:
                 throw new IllegalStateException("Effet inconnu : " + name());
@@ -120,6 +128,8 @@ public enum EffetTactique {
             case TRAITRE:
                 return depart != null && arrivee != null
                         && depart.peutRetirer(adversaire, cmd.getCarteVisee()) && arrivee.estOuverte(moi);
+            case SHAMAN:
+                return true;
             default:
                 throw new IllegalStateException("Effet inconnu : " + name());
         }
@@ -171,6 +181,9 @@ public enum EffetTactique {
                 return new Cible(depart, arrivee, carte);
             }
 
+            case SHAMAN:
+                return new Cible(null, null, null);
+
             default:
                 throw new IllegalStateException("Effet inconnu : " + name());
         }
@@ -204,6 +217,9 @@ public enum EffetTactique {
                 cmd.getBorneDest().addCarte(moi, carte);
                 break;
             }
+            case SHAMAN:
+                shamaniser(vue, cmd.getJoueur(), partie);
+                break;
             default:
                 throw new IllegalStateException("Effet inconnu : " + name());
         }
@@ -224,6 +240,8 @@ public enum EffetTactique {
                 return "Banshee";
             case TRAITRE:
                 return "Traître";
+            case SHAMAN:
+                return "Shaman";
             default:
                 return name();
         }
@@ -289,6 +307,45 @@ public enum EffetTactique {
         for (int i = 0; i < taille; i++) {
             if (i != gardee) {
                 origines.get(i).ajouterCarteBas(piochees.get(i));
+            }
+        }
+    }
+
+    /*Même fonctionnement que chasserPrimes, mais avec la défausse */
+    private void shamaniser(Vue vue, Joueur joueur, Partie partie) {
+        boolean ia = joueur.getIsAI();
+        TasDeCartes defausse = partie.getDefausse();
+
+        if (defausse.estVide()) {
+            if (!ia) {
+                vue.say("La défausse est vide, le Shaman n'a aucun effet.");
+            }
+            return;
+        }
+
+        List<Carte> piochees = new ArrayList<>();
+        for (int i = 0; i < NB_CARTES_SHAMAN && !defausse.estVide(); i++) {
+            Carte carte = defausse.piocher();
+            piochees.add(carte);
+            if (!ia) {
+                vue.say("Carte " + piochees.size() + " : " + carte);
+            }
+        }
+
+        int taille = piochees.size();
+       int numeroGarde;
+        if (ia) {
+            numeroGarde = joueur.getTypeAI().choisirCarteAGarder(partie, joueur, piochees);
+        } else {
+            numeroGarde = vue.demanderNumero("Numéro de la carte à garder (1 à " + taille + ")",
+                    "carte", 1, taille, n -> true, "");
+        }
+        int gardee = numeroGarde - 1;
+
+        joueur.ajouterCarteHaut(piochees.get(gardee));
+        for (int i = 0; i < taille; i++) {
+            if (i != gardee) {
+                defausse.ajouterCarteBas(piochees.get(i));
             }
         }
     }

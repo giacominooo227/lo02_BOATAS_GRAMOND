@@ -47,6 +47,10 @@ public class FabriqueCartesTactique implements FabriqueCartes {
                 return new CarteTactique(id, EffetTactique.BANSHEE);
             case 64:
                 return new CarteTactique(id, EffetTactique.TRAITRE);
+            case 65:
+                return new CarteCDB(id, RegleSpeciale.SORT_DE_DALTONISME);
+            case 66:
+                return new CarteTactique(id, EffetTactique.SHAMAN);
             default:
                 throw new IllegalArgumentException("Aucune carte avec l'id " + id);
         }

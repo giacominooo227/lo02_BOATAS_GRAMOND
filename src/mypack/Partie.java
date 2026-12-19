@@ -120,7 +120,7 @@ public final class Partie implements Serializable {
         if (distribuer) {
             remplirPioche(piocheClan, 1, 54);
             if (modeDeJeu == MODE_TACTIQUE) {
-                remplirPioche(piocheTactique, 55, 64);
+                remplirPioche(piocheTactique, 55, 66);
                 piocheTactique.melanger();
             }
             piocheClan.distribuer(joueur1, joueur2, maxDeckSize);

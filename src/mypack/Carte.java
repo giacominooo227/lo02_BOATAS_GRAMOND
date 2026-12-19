@@ -23,7 +23,7 @@ public abstract class Carte implements Serializable {
      * @throws IllegalArgumentException si l'identifiant est hors limites
      */
     protected Carte(int id) {
-        if (id < 1 || id > 64) {
+        if (id < 1 || id > 66) {
             throw new IllegalArgumentException("Id de carte invalide : " + id + " (attendu : 1 à 64)");
         }
         this.id = id;
