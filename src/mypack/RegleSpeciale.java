@@ -6,7 +6,7 @@ import java.util.List;
  * Les deux modes de combat.
  */
 public enum RegleSpeciale {
-    COLIN_MAILLARD, COMBAT_DE_BOUE;
+    COLIN_MAILLARD, COMBAT_DE_BOUE, SORT_DE_DALTONISME;
 
     /**
      * @return le nombre de cartes par côté imposé par la règle
@@ -24,6 +24,8 @@ public enum RegleSpeciale {
                 return "Le gagnant de la borne est celui avec la somme la plus élevée";
             case COMBAT_DE_BOUE:
                 return "La borne peut accueillir 4 cartes par côté au lieu de 3";
+            case SORT_DE_DALTONISME:
+                return "Lors de la revendication, toutes les cartes sont considérées comme étant de la même couleur";
             default:
                 throw new IllegalStateException("Règle inconnue : " + name());
         }
@@ -78,6 +80,27 @@ public enum RegleSpeciale {
                 return borne.designerVainqueur(borne.sommeMeilleuresCartes(1), borne.sommeMeilleuresCartes(2));
             case COMBAT_DE_BOUE:
                 return borne.designerVainqueur(borne.scoreMeilleurTriplet(1), borne.scoreMeilleurTriplet(2));
+            case SORT_DE_DALTONISME:
+                int scoreJ1 = borne.sommeMeilleuresCartes(borne.getCartes(1));
+                int scoreJ2 = borne.sommeMeilleuresCartes(borne.getCartes(2));
+
+                if (borne.checkForSuite(borne.getCartes(1))) {
+                    scoreJ1 += 100;
+                }
+                else if (borne.getCartes(1).get(0).getValeur() == borne.getCartes(1).get(1).getValeur()
+                && borne.getCartes(1).get(0).getValeur() == borne.getCartes(1).get(2).getValeur()) {
+                    scoreJ1 += 200;
+                }
+
+                if (borne.checkForSuite(borne.getCartes(2))) {
+                    scoreJ2 += 100;
+                }
+                else if (borne.getCartes(2).get(0).getValeur() == borne.getCartes(2).get(1).getValeur()
+                && borne.getCartes(2).get(0).getValeur() == borne.getCartes(2).get(2).getValeur()) {
+                    scoreJ2 += 200;
+                }
+                
+                return borne.designerVainqueur(scoreJ1, scoreJ2);
             default:
                 throw new IllegalStateException("Règle inconnue : " + name());
         }
@@ -93,6 +116,8 @@ public enum RegleSpeciale {
                 return "Colin-Maillard";
             case COMBAT_DE_BOUE:
                 return "Combat de boue";
+            case SORT_DE_DALTONISME:
+                return "Sort de daltonisme";
             default:
                 return name();
         }
